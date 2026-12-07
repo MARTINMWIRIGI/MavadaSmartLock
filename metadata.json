@@ -1,0 +1,6 @@
+{
+  "name": "Mavada SmartLock",
+  "description": "Smart property access management platform by Mavada Technologies for estate administrators, landlords, and tenants.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
