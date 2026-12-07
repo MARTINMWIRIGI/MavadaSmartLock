@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Lock,
   LogOut,
+  SlidersHorizontal,
   UserCheck,
   Wifi,
   Wrench,
@@ -28,6 +29,10 @@ import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { DEVICE_TYPE_LABELS } from '../../data/demoData';
 import {
+  fetchNotificationPreferences,
+  saveNotificationPreferences,
+} from '../../services/commercialService';
+import {
   demoTenantStore,
   fetchTenantWorkspace,
   markAllTenantNotificationsRead,
@@ -35,6 +40,8 @@ import {
 } from '../../services/tenantService';
 import type {
   LockCommandPhase,
+  NotificationCategory,
+  NotificationPreferenceRecord,
   SmartLockDevice,
   TenantWorkspaceData,
 } from '../../types/portal';
@@ -60,6 +67,9 @@ export const TenantDashboardPage: React.FC = () => {
   const [commandPhases, setCommandPhases] = useState<Record<string, LockCommandPhase>>({});
   const [historyFilter, setHistoryFilter] = useState<'all' | 'Tenant' | 'Visitor'>('all');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifModalTab, setNotifModalTab] = useState<'inbox' | 'preferences'>('inbox');
+  const [notifPrefs, setNotifPrefs] = useState<NotificationPreferenceRecord | null>(null);
+  const [savingNotifPrefs, setSavingNotifPrefs] = useState(false);
 
   const refreshWorkspace = useCallback(async () => {
     setLoading(true);
@@ -67,6 +77,13 @@ export const TenantDashboardPage: React.FC = () => {
     try {
       const data = await fetchTenantWorkspace(authCtx, user?.email);
       setWorkspace(data);
+      const pref = await fetchNotificationPreferences(
+        authCtx,
+        'tenant',
+        data.profile.email,
+        data.organisation.id
+      );
+      setNotifPrefs(pref);
     } catch (err) {
       setLoadError(
         err instanceof Error ? err.message : 'Unable to load your resident workspace.'
@@ -680,23 +697,27 @@ export const TenantDashboardPage: React.FC = () => {
         </div>
       </nav>
 
-      {/* Tenant Notifications Modal */}
+      {/* Tenant Notifications & Preferences Modal */}
       <Modal
         open={notificationsOpen}
         onClose={() => setNotificationsOpen(false)}
-        title="Resident Notifications"
+        title="Resident Notifications & Preferences"
         subtitle={`${unreadNotifications} unread alerts for ${workspace.unit?.unitCode ?? 'your unit'}`}
         footer={
           <div className="flex w-full items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => void handleMarkAllRead()}
-              disabled={unreadNotifications === 0}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-            >
-              <CheckCheck className="h-4 w-4" aria-hidden="true" />
-              <span>Mark All Read</span>
-            </button>
+            {notifModalTab === 'inbox' ? (
+              <button
+                type="button"
+                onClick={() => void handleMarkAllRead()}
+                disabled={unreadNotifications === 0}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+              >
+                <CheckCheck className="h-4 w-4" aria-hidden="true" />
+                <span>Mark All Read</span>
+              </button>
+            ) : (
+              <span className="text-xs text-slate-500">SMS alerts planned post-MVP</span>
+            )}
             <button
               type="button"
               onClick={() => setNotificationsOpen(false)}
@@ -707,42 +728,190 @@ export const TenantDashboardPage: React.FC = () => {
           </div>
         }
       >
-        {workspace.notifications.length === 0 ? (
-          <p className="py-6 text-center text-xs text-slate-500">No notifications yet.</p>
-        ) : (
-          <div className="divide-y divide-slate-100">
-            {workspace.notifications.map((notif) => (
-              <div
-                key={notif.id}
-                className={`py-3.5 first:pt-1 last:pb-1 ${notif.isRead ? 'opacity-75' : ''}`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-900">
-                      {notif.title}{' '}
-                      {!notif.isRead && (
-                        <span className="ml-1 text-[11px] font-medium text-blue-700">· Unread</span>
-                      )}
-                    </p>
-                    <p className="mt-1 text-xs text-slate-600">{notif.message}</p>
-                    <p className="mt-1 font-mono text-[11px] tabular-nums text-slate-400">
-                      {notif.createdAt.slice(0, 19).replace('T', ' ')}
-                    </p>
-                  </div>
-                  {!notif.isRead && (
-                    <button
-                      type="button"
-                      onClick={() => void handleMarkRead(notif.id)}
-                      className="shrink-0 text-xs font-medium text-blue-700 hover:text-blue-800 cursor-pointer"
-                    >
-                      Mark read
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
+        <div className="space-y-4">
+          <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1 w-fit">
+            <button
+              type="button"
+              onClick={() => setNotifModalTab('inbox')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium cursor-pointer ${
+                notifModalTab === 'inbox' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+              }`}
+            >
+              <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Alerts ({workspace.notifications.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setNotifModalTab('preferences')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium cursor-pointer ${
+                notifModalTab === 'preferences'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-600'
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Preferences</span>
+            </button>
           </div>
-        )}
+
+          {notifModalTab === 'inbox' ? (
+            workspace.notifications.length === 0 ? (
+              <p className="py-6 text-center text-xs text-slate-500">No notifications yet.</p>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {workspace.notifications.map((notif) => (
+                  <div
+                    key={notif.id}
+                    className={`py-3.5 first:pt-1 last:pb-1 ${notif.isRead ? 'opacity-75' : ''}`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-semibold text-slate-900">
+                          {notif.title}{' '}
+                          {!notif.isRead && (
+                            <span className="ml-1 text-[11px] font-medium text-blue-700">
+                              · Unread
+                            </span>
+                          )}
+                        </p>
+                        <p className="mt-1 text-xs text-slate-600">{notif.message}</p>
+                        <p className="mt-1 font-mono text-[11px] tabular-nums text-slate-400">
+                          {notif.createdAt.slice(0, 19).replace('T', ' ')}
+                        </p>
+                      </div>
+                      {!notif.isRead && (
+                        <button
+                          type="button"
+                          onClick={() => void handleMarkRead(notif.id)}
+                          className="shrink-0 text-xs font-medium text-blue-700 hover:text-blue-800 cursor-pointer"
+                        >
+                          Mark read
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )
+          ) : (
+            notifPrefs && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setSavingNotifPrefs(true);
+                  try {
+                    const updated = await saveNotificationPreferences(authCtx, notifPrefs);
+                    setNotifPrefs(updated);
+                    notify({ tone: 'success', title: 'Resident Notification Preferences Saved' });
+                  } finally {
+                    setSavingNotifPrefs(false);
+                  }
+                }}
+                className="space-y-4"
+              >
+                <div className="space-y-2 rounded-lg border border-slate-200 p-3.5 text-xs">
+                  <label className="flex items-center justify-between py-1 cursor-pointer">
+                    <span>In-App Resident Alerts</span>
+                    <input
+                      type="checkbox"
+                      checked={notifPrefs.inAppEnabled}
+                      onChange={(e) =>
+                        setNotifPrefs({ ...notifPrefs, inAppEnabled: e.target.checked })
+                      }
+                      className="h-4 w-4 rounded border-slate-300"
+                    />
+                  </label>
+                  <label className="flex items-center justify-between py-1 cursor-pointer">
+                    <span>Email Summaries</span>
+                    <input
+                      type="checkbox"
+                      checked={notifPrefs.emailDigestEnabled}
+                      onChange={(e) =>
+                        setNotifPrefs({ ...notifPrefs, emailDigestEnabled: e.target.checked })
+                      }
+                      className="h-4 w-4 rounded border-slate-300"
+                    />
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {(
+                    [
+                      ['visitor', 'Visitor Pass Check-Ins'],
+                      ['access', 'Unit Lock Activity'],
+                      ['security', 'Security Alerts'],
+                      ['maintenance', 'Maintenance Ticket Updates'],
+                      ['device', 'Lock Battery & Health'],
+                      ['system', 'Estate Notices'],
+                    ] as [NotificationCategory, string][]
+                  ).map(([catKey, catLabel]) => (
+                    <label
+                      key={catKey}
+                      className="flex items-center justify-between rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-700 cursor-pointer"
+                    >
+                      <span>{catLabel}</span>
+                      <input
+                        type="checkbox"
+                        checked={notifPrefs.categories[catKey]}
+                        onChange={(e) =>
+                          setNotifPrefs({
+                            ...notifPrefs,
+                            categories: {
+                              ...notifPrefs.categories,
+                              [catKey]: e.target.checked,
+                            },
+                          })
+                        }
+                        className="h-4 w-4 rounded border-slate-300"
+                      />
+                    </label>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label htmlFor="t-qh-start" className="block font-medium text-slate-700">
+                      Quiet Hours Start
+                    </label>
+                    <input
+                      id="t-qh-start"
+                      type="time"
+                      value={notifPrefs.quietHoursStart}
+                      onChange={(e) =>
+                        setNotifPrefs({ ...notifPrefs, quietHoursStart: e.target.value })
+                      }
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="t-qh-end" className="block font-medium text-slate-700">
+                      Quiet Hours End
+                    </label>
+                    <input
+                      id="t-qh-end"
+                      type="time"
+                      value={notifPrefs.quietHoursEnd}
+                      onChange={(e) =>
+                        setNotifPrefs({ ...notifPrefs, quietHoursEnd: e.target.value })
+                      }
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={savingNotifPrefs}
+                    className="min-h-[38px] rounded-lg bg-[#0A192F] px-4 py-2 text-xs font-medium text-white cursor-pointer"
+                  >
+                    {savingNotifPrefs ? 'Saving...' : 'Save Preferences'}
+                  </button>
+                </div>
+              </form>
+            )
+          )}
+        </div>
       </Modal>
     </div>
   );

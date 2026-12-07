@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
+  BarChart3,
   Building2,
   Cpu,
   CreditCard,
@@ -14,9 +15,12 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { CommercialBillingWorkspace } from '../../components/commercial/CommercialBillingWorkspace';
 import { BrandMark } from '../../components/common/BrandMark';
 import { DemoBanner } from '../../components/common/DemoBanner';
 import { DeviceManagementWorkspace } from '../../components/devices/DeviceManagementWorkspace';
+import { NotificationCenterControl } from '../../components/notifications/NotificationCenterControl';
+import { OperationalReportsWorkspace } from '../../components/reports/OperationalReportsWorkspace';
 import { AccessSecurityWorkspace } from '../../components/security/AccessSecurityWorkspace';
 import { MetricCard, SectionCard } from '../../components/ui/Card';
 import { DataTable, TableColumn } from '../../components/ui/DataTable';
@@ -52,6 +56,7 @@ type AdminTab =
   | 'organisations'
   | 'devices'
   | 'billing'
+  | 'reports'
   | 'security'
   | 'config';
 
@@ -59,7 +64,8 @@ const NAV_ITEMS: { id: AdminTab; label: string; icon: React.ComponentType<{ clas
   { id: 'overview', label: 'Global Overview', icon: LayoutDashboard },
   { id: 'organisations', label: 'Organisations & Provisioning', icon: Building2 },
   { id: 'devices', label: 'Device Simulator', icon: Cpu },
-  { id: 'billing', label: 'Demo Billing', icon: CreditCard },
+  { id: 'billing', label: 'Subscriptions & Billing', icon: CreditCard },
+  { id: 'reports', label: 'Reports & Exports', icon: BarChart3 },
   { id: 'security', label: 'Audit & Security', icon: ShieldAlert },
   { id: 'config', label: 'Roles & Config', icon: Settings },
 ];
@@ -608,6 +614,13 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              <NotificationCenterControl
+                portalScope="admin"
+                userEmail={user?.email ?? 'admin@mavadatech.co.ke'}
+                authCtx={{ supabaseEnabled, accessToken }}
+                onNavigateTab={(tabId) => setActiveTab(tabId as AdminTab)}
+                onNotify={notify}
+              />
               <button
                 type="button"
                 onClick={() => setProvisionModalOpen(true)}
@@ -761,17 +774,26 @@ export const AdminDashboardPage: React.FC = () => {
             )}
 
             {activeTab === 'billing' && (
-              <SectionCard
-                title="Subscription & Invoice Ledger (Demo Records Only)"
-                description="Placeholder ledger. No real billing or M-Pesa payment processing is connected."
-                noPadding
-              >
-                <DataTable
-                  columns={invoiceColumns}
-                  rows={DEMO_INVOICES}
-                  rowKey={(inv) => inv.id}
-                />
-              </SectionCard>
+              <CommercialBillingWorkspace
+                scopeMode="global"
+                authCtx={{ supabaseEnabled, accessToken }}
+                actor={{
+                  email: user?.email ?? 'admin@mavadatech.co.ke',
+                  role: user?.role ?? 'super_admin',
+                }}
+                canManageCommercial={true}
+                canManagePlans={true}
+                onNotify={notify}
+              />
+            )}
+
+            {activeTab === 'reports' && (
+              <OperationalReportsWorkspace
+                scopeMode="global"
+                authCtx={{ supabaseEnabled, accessToken }}
+                canViewRevenueReport={true}
+                onNotify={notify}
+              />
             )}
 
             {activeTab === 'security' && (

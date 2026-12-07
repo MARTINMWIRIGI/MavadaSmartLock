@@ -755,4 +755,257 @@ export interface AccessSecurityWorkspaceData {
   organisations: Organisation[];
 }
 
+// ============================================================================
+// STAGE 7: COMMERCIAL BILLING, OPERATIONAL REPORTS & IN-APP NOTIFICATIONS
+// ============================================================================
+
+export type BillingCycle = 'monthly' | 'annual';
+export type SubscriptionStatus = 'trial' | 'active' | 'past_due' | 'suspended' | 'cancelled';
+
+export interface SubscriptionPlanRecord {
+  id: string;
+  code: string;
+  name: string;
+  targetAudience: string;
+  billingCycle: BillingCycle;
+  baseMonthlyFeeKes: number;
+  perLockFeeKes: number;
+  includedLocks: number;
+  maxLocks: number;
+  features: string[];
+  isActive: boolean;
+}
+
+export interface CustomerSubscriptionRecord {
+  id: string;
+  organisationId: string;
+  organisationName: string;
+  planId: string;
+  planName: string;
+  status: SubscriptionStatus;
+  contractedLockQuantity: number;
+  activeLockQuantity: number;
+  customRateKes?: number | null;
+  billingCycle: BillingCycle;
+  currentPeriodStart: string;
+  currentPeriodEnd: string;
+  nextBillingDate: string;
+  notes?: string;
+}
+
+export interface LockQuantityRecord {
+  id: string;
+  organisationId: string;
+  organisationName: string;
+  subscriptionId: string;
+  previousQuantity: number;
+  newQuantity: number;
+  activeInstalledLocks: number;
+  changeReason: string;
+  recordedBy: string;
+  effectiveDate: string;
+  createdAt: string;
+}
+
+export type CommercialInvoiceStatus =
+  | 'draft'
+  | 'issued'
+  | 'partially_paid'
+  | 'paid'
+  | 'overdue'
+  | 'void';
+
+export interface InvoiceLineItem {
+  description: string;
+  quantity: number;
+  unitPriceKes: number;
+  totalKes: number;
+}
+
+export interface CommercialInvoiceRecord {
+  id: string;
+  invoiceNumber: string;
+  organisationId: string;
+  organisationName: string;
+  subscriptionId: string;
+  billingPeriodStart: string;
+  billingPeriodEnd: string;
+  dueDate: string;
+  lockQuantityBilled: number;
+  subtotalKes: number;
+  taxKes: number;
+  totalAmountKes: number;
+  amountVerifiedPaidKes: number;
+  status: CommercialInvoiceStatus;
+  lineItems: InvoiceLineItem[];
+  notes?: string;
+  issuedBy: string;
+  createdAt: string;
+}
+
+export type PaymentChannel =
+  | 'bank_transfer_manual'
+  | 'eft_manual'
+  | 'cheque_manual'
+  | 'future_mpesa_c2b'
+  | 'future_mpesa_stk';
+
+export type PaymentRecordState =
+  | 'recorded_unverified'
+  | 'pending_callback'
+  | 'verified_successful'
+  | 'failed_callback'
+  | 'reversed';
+
+export type PaymentVerificationSource =
+  | 'none'
+  | 'manual_finance_reconciliation'
+  | 'future_mpesa_callback_pending'
+  | 'verified_gateway_callback';
+
+export interface PaymentRecord {
+  id: string;
+  organisationId: string;
+  organisationName: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  paymentReference: string;
+  paymentChannel: PaymentChannel;
+  amountKes: number;
+  paymentState: PaymentRecordState;
+  recordedBy: string;
+  recordedAt: string;
+  verificationSource: PaymentVerificationSource;
+  gatewayTransactionId?: string | null;
+  callbackVerifiedAt?: string | null;
+  notes?: string;
+}
+
+export interface CommercialSummaryMetrics {
+  totalInvoicedKes: number;
+  verifiedCollectedKes: number;
+  recordedUnverifiedKes: number;
+  pendingCallbackKes: number;
+  outstandingBalanceKes: number;
+  activeSubscriptions: number;
+  contractedLocksTotal: number;
+  installedLocksTotal: number;
+}
+
+export interface CommercialWorkspaceData {
+  plans: SubscriptionPlanRecord[];
+  subscriptions: CustomerSubscriptionRecord[];
+  lockQuantityHistory: LockQuantityRecord[];
+  invoices: CommercialInvoiceRecord[];
+  payments: PaymentRecord[];
+  summary: CommercialSummaryMetrics;
+  organisations: Organisation[];
+}
+
+export type ReportCategoryTab =
+  | 'revenue'
+  | 'devices'
+  | 'occupancy'
+  | 'access_history'
+  | 'visitors'
+  | 'security_incidents'
+  | 'maintenance';
+
+export interface OperationalReportFilter {
+  organisationId?: string;
+  startDate: string;
+  endDate: string;
+  search?: string;
+  statusFilter?: string;
+}
+
+export interface RevenueReportRow {
+  organisationId: string;
+  organisationName: string;
+  planName: string;
+  subscriptionStatus: SubscriptionStatus;
+  invoiceCount: number;
+  totalInvoicedKes: number;
+  verifiedRevenueKes: number;
+  recordedUnverifiedKes: number;
+  outstandingBalanceKes: number;
+}
+
+export interface OccupancyReportRow {
+  organisationId: string;
+  organisationName: string;
+  estateId: string;
+  estateName: string;
+  buildingCount: number;
+  totalUnits: number;
+  occupiedUnits: number;
+  vacantUnits: number;
+  reservedUnits: number;
+  maintenanceUnits: number;
+  occupancyRatePct: number;
+}
+
+export interface MaintenanceReportRow {
+  id: string;
+  sourceType: 'resident_request' | 'device_health';
+  organisationId: string;
+  organisationName: string;
+  locationLabel: string;
+  subject: string;
+  priority: string;
+  status: string;
+  reportedAt: string;
+}
+
+export interface OperationalReportsBundle {
+  revenueRows: RevenueReportRow[];
+  deviceRows: SmartLockDevice[];
+  occupancyRows: OccupancyReportRow[];
+  accessRows: UnifiedAccessEvent[];
+  visitorInvitations: VisitorInvitationRecord[];
+  visitorEvents: VisitorAccessEvent[];
+  incidentRows: SecurityIncidentRecord[];
+  maintenanceRows: MaintenanceReportRow[];
+  auditLogs: AuditLogEntry[];
+  organisations: Organisation[];
+}
+
+export type NotificationCategory =
+  | 'billing'
+  | 'device'
+  | 'security'
+  | 'access'
+  | 'visitor'
+  | 'maintenance'
+  | 'system';
+
+export interface InAppNotificationItem {
+  id: string;
+  organisationId: string | null;
+  recipientEmail: string | null;
+  portalScope: PortalSlug | 'all';
+  category: NotificationCategory;
+  severity: 'info' | 'warning' | 'alert';
+  title: string;
+  message: string;
+  actionTab?: string;
+  isRead: boolean;
+  readAt?: string | null;
+  createdAt: string;
+}
+
+export interface NotificationPreferenceRecord {
+  userEmail: string;
+  organisationId: string | null;
+  portalScope: PortalSlug;
+  inAppEnabled: boolean;
+  emailDigestEnabled: boolean;
+  smsAlertsFutureEnabled: boolean;
+  categories: Record<NotificationCategory, boolean>;
+  quietHoursStart: string;
+  quietHoursEnd: string;
+  updatedAt: string;
+}
+
+
 

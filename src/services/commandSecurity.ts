@@ -55,7 +55,7 @@ export function generateCommandNonce(): string {
 /**
  * Computes a deterministic canonical digest tag for software-simulated envelopes in preview
  * mode without hardcoding any server secret in client code. Real server-side commands are
- * signed with an HMAC key from `process.env.COMMAND_SIGNING_SECRET`.
+ * signed exclusively by the backend API using a server-only HMAC signing key.
  */
 export function buildSimulatedCommandSignature(payload: {
   commandId: string;

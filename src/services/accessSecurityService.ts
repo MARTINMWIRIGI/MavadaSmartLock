@@ -145,7 +145,7 @@ export class DemoAccessSecurityStore {
     );
   }
 
-  private appendAudit(params: {
+  appendAudit(params: {
     actorEmail: string;
     actorRole: string;
     organisationId: string;

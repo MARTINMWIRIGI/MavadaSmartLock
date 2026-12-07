@@ -13,6 +13,7 @@ import { createPropertyRouter } from './src/server/propertyRoutes.ts';
 import { createTenantRouter } from './src/server/tenantRoutes.ts';
 import { createDeviceRouter } from './src/server/deviceRoutes.ts';
 import { createAccessSecurityRouter } from './src/server/accessSecurityRoutes.ts';
+import { createCommercialRouter } from './src/server/commercialRoutes.ts';
 import {
   ALL_ROLES,
   ORG_STAFF_AND_TENANT_ROLES,
@@ -106,6 +107,9 @@ export function createApiRouter() {
 
   // Mount Stage 6 Access Management, Security Incidents & Signed Remote Command Routes
   router.use('/access', createAccessSecurityRouter());
+
+  // Mount Stage 7 Commercial Billing, Operational Reports & Notification Routes
+  router.use('/commercial', createCommercialRouter());
 
   // Public Tenant Self-Registration (NEVER permits Super Admin or staff elevation)
   router.post('/auth/register-tenant', rateLimit(10, 60_000), async (req, res) => {
@@ -477,8 +481,22 @@ async function startServer() {
   if (!isProd || !fs.existsSync(distDir)) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa',
+      plugins: [
+        {
+          name: 'mavada-disable-hmr-ws-client',
+          enforce: 'pre',
+          transform(code, id) {
+            if (id.includes('vite/dist/client/client.mjs')) {
+              return code.replace(
+                /let wsTransport = createWebSocketModuleRunnerTransport\([\s\S]*?\);\s*return \{[\s\S]*?send\(data\) \{\s*wsTransport\.send\(data\);\s*\}\s*\};/,
+                'return { async connect() {}, async disconnect() {}, send() {} };'
+              );
+            }
+          },
+        },
+      ],
     });
     app.use(vite.middlewares);
   } else {

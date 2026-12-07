@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  BarChart3,
   Building2,
   Cpu,
+  CreditCard,
   History,
   Layers,
   LayoutDashboard,
@@ -11,12 +13,15 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { CommercialBillingWorkspace } from '../../components/commercial/CommercialBillingWorkspace';
 import { BrandMark } from '../../components/common/BrandMark';
 import { DemoBanner } from '../../components/common/DemoBanner';
 import { DeviceManagementWorkspace } from '../../components/devices/DeviceManagementWorkspace';
 import { PropertyHierarchyView } from '../../components/management/PropertyHierarchyView';
 import { StaffManagementView } from '../../components/management/StaffManagementView';
 import { TenantsManagementView } from '../../components/management/TenantsManagementView';
+import { NotificationCenterControl } from '../../components/notifications/NotificationCenterControl';
+import { OperationalReportsWorkspace } from '../../components/reports/OperationalReportsWorkspace';
 import { AccessSecurityWorkspace } from '../../components/security/AccessSecurityWorkspace';
 import { MetricCard, SectionCard } from '../../components/ui/Card';
 import { FormField, SelectInput, TextInput } from '../../components/ui/FormControls';
@@ -48,6 +53,8 @@ type ManagementTab =
   | 'devices'
   | 'security'
   | 'visitors'
+  | 'reports'
+  | 'billing'
   | 'team';
 
 const NAV_ITEMS: { id: ManagementTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -57,6 +64,8 @@ const NAV_ITEMS: { id: ManagementTab; label: string; icon: React.ComponentType<{
   { id: 'devices', label: 'SmartLocks', icon: Cpu },
   { id: 'security', label: 'Access & Security', icon: ShieldCheck },
   { id: 'visitors', label: 'Visitors & History', icon: History },
+  { id: 'reports', label: 'Reports & Exports', icon: BarChart3 },
+  { id: 'billing', label: 'Billing & Subscriptions', icon: CreditCard },
   { id: 'team', label: 'Org, Staff & Audit', icon: Building2 },
 ];
 
@@ -95,6 +104,14 @@ export const ManagementDashboardPage: React.FC = () => {
   const canManageUnits = hasPermission('tenants:manage') || hasPermission('estates:manage');
   const canProvisionStaff =
     hasPermission('members:provision_org') || hasPermission('members:provision_staff');
+  const canViewBilling =
+    hasPermission('billing:view') ||
+    hasPermission('org:manage') ||
+    user?.role === 'org_owner' ||
+    user?.role === 'accountant' ||
+    user?.role === 'estate_manager';
+  const canManageCommercial =
+    user?.role === 'org_owner' || user?.role === 'accountant' || user?.role === 'super_admin';
 
   const availableOrganisations = useMemo(() => {
     if (supabaseEnabled && user?.memberships && user.memberships.length > 0) {
@@ -377,6 +394,14 @@ export const ManagementDashboardPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              <NotificationCenterControl
+                portalScope="management"
+                organisationId={selectedOrgId}
+                userEmail={user?.email ?? 'owner.demo@kilimaniridge.co.ke'}
+                authCtx={authCtx}
+                onNavigateTab={(tabId) => setActiveTab(tabId as ManagementTab)}
+                onNotify={notify}
+              />
               <button
                 type="button"
                 onClick={() => setActiveTab('tenants')}
@@ -545,6 +570,38 @@ export const ManagementDashboardPage: React.FC = () => {
                 onNotify={notify}
               />
             )}
+
+            {activeTab === 'reports' && (
+              <OperationalReportsWorkspace
+                scopeMode="organisation"
+                organisationId={selectedOrgId}
+                authCtx={authCtx}
+                canViewRevenueReport={canViewBilling}
+                onNotify={notify}
+              />
+            )}
+
+            {activeTab === 'billing' &&
+              (canViewBilling ? (
+                <CommercialBillingWorkspace
+                  scopeMode="organisation"
+                  organisationId={selectedOrgId}
+                  authCtx={authCtx}
+                  actor={{
+                    email: user?.email ?? 'owner.demo@kilimaniridge.co.ke',
+                    role: user?.role ?? 'org_owner',
+                  }}
+                  canManageCommercial={canManageCommercial}
+                  canManagePlans={false}
+                  onNotify={notify}
+                />
+              ) : (
+                <InlineNotice
+                  tone="warning"
+                  title="Billing Access Restricted"
+                  message="Commercial invoices and recorded/verified payments are restricted to Organisation Owner, Accountant, and Estate Manager roles."
+                />
+              ))}
 
             {activeTab === 'visitors' && (
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

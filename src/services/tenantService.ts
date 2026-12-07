@@ -550,6 +550,12 @@ export class DemoTenantStore {
     return { invitations, events };
   }
 
+  getOrganisationRequests(organisationId: string): TenantRequestRecord[] {
+    return this.requests
+      .filter((r) => r.organisationId === organisationId)
+      .map((r) => ({ ...r }));
+  }
+
   revokeInvitationAsManager(invitationId: string, organisationId: string): VisitorInvitationRecord {
     const idx = this.visitorInvitations.findIndex(
       (v) => v.id === invitationId && v.organisationId === organisationId
