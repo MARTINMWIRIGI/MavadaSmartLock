@@ -5,6 +5,7 @@
 
 import { MotionConfig } from 'motion/react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { SplashScreen } from './components/common/SplashScreen';
 import { OfflineIndicator } from './components/pwa/OfflineIndicator';
 import { PortalGuard } from './components/routing/PortalGuard';
 import { ToastContainer } from './components/ui/ToastContainer';
@@ -21,6 +22,7 @@ import { TenantLoginPage } from './pages/tenant/TenantLoginPage';
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
+      <SplashScreen />
       <NotificationProvider>
         <AuthProvider>
           <BrowserRouter>

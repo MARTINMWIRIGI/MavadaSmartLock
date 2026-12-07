@@ -35,15 +35,21 @@ export const PortalGuard: React.FC<PortalGuardProps> = ({ requiredPortal, childr
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#F7F9FC] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-gradient-to-b from-[#EAF4FF] via-[#F7F9FC] to-[#DFEEFF] flex items-center justify-center p-6">
         <motion.div
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.22, ease: MAVADA_EASE }}
-          className="flex flex-col items-center gap-4 rounded-2xl border border-slate-200 bg-white px-8 py-7 text-center shadow-xs"
+          className="flex flex-col items-center gap-4 rounded-2xl border border-[#C2E2FF] bg-white px-8 py-8 text-center shadow-md"
         >
+          <img
+            src="/assets/aistudio/images__1__e2670960.jpeg"
+            alt="Mavada Technologies official logo"
+            referrerPolicy="no-referrer"
+            className="h-20 w-20 rounded-xl object-contain"
+          />
           <BrandMark />
-          <div className="h-1 w-32 overflow-hidden rounded-full bg-slate-100">
+          <div className="h-1.5 w-36 overflow-hidden rounded-full bg-[#EAF4FF]">
             <motion.div
               className="h-full w-1/2 rounded-full bg-[#0E148B]"
               animate={{ x: ['-100%', '200%'] }}
