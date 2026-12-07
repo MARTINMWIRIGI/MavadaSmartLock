@@ -5,20 +5,55 @@
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-navy-950: #06101F;
-  --color-navy-900: #0A192F;
-  --color-navy-800: #112442;
-  --color-navy-700: #1B365D;
+  /* Mavada Technologies Official Brand Palette (Sampled from Official Logo) */
+  --color-mavada-navy-950: #050B21;
+  --color-mavada-navy-900: #07102E;
+  --color-mavada-navy-800: #0C1A4B;
+  --color-mavada-navy-700: #0E148B;
+  --color-mavada-royal: #132795;
+  --color-mavada-cyan: #19AEFD;
+  --color-mavada-cyan-light: #1ACCFC;
+  --color-mavada-green: #03B624;
+  --color-mavada-green-dark: #048A1A;
+  --color-mavada-ink: #111113;
+
+  --color-navy-950: #050B21;
+  --color-navy-900: #07102E;
+  --color-navy-800: #0C1A4B;
+  --color-navy-700: #0E148B;
+}
+
+:root {
+  --mavada-navy: #07102E;
+  --mavada-navy-elevated: #0C1A4B;
+  --mavada-royal: #0E148B;
+  --mavada-royal-hover: #0A0F6E;
+  --mavada-cyan: #19AEFD;
+  --mavada-green: #03B624;
+  --mavada-green-text: #048A1A;
+  --mavada-canvas: #F7F9FC;
+  --mavada-surface: #FFFFFF;
+  --mavada-border: #E2E8F0;
+  --mavada-ink: #111113;
+  --ease-mavada: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
+    background-color: var(--mavada-canvas);
+    color: var(--mavada-ink);
     -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
+  }
+
+  *:focus-visible {
+    outline: 2px solid #19AEFD;
+    outline-offset: 2px;
   }
 }
 
@@ -30,7 +65,25 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* Subtle architectural grid background for hero and login showcase */
+.mavada-arch-grid {
+  background-image:
+    linear-gradient(to right, rgba(14, 20, 139, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(14, 20, 139, 0.045) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.mavada-navy-grid {
+  background-image:
+    linear-gradient(to right, rgba(25, 174, 253, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(25, 174, 253, 0.07) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

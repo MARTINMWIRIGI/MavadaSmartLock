@@ -6,19 +6,16 @@ import {
   Cpu,
   CreditCard,
   LayoutDashboard,
-  LogOut,
-  Menu,
   Plus,
   Search,
   Settings,
   ShieldAlert,
+  ShieldCheck,
   UserPlus,
-  X,
 } from 'lucide-react';
 import { CommercialBillingWorkspace } from '../../components/commercial/CommercialBillingWorkspace';
-import { BrandMark } from '../../components/common/BrandMark';
-import { DemoBanner } from '../../components/common/DemoBanner';
 import { DeviceManagementWorkspace } from '../../components/devices/DeviceManagementWorkspace';
+import { DashboardNavItem, DashboardShell } from '../../components/layout/DashboardShell';
 import { NotificationCenterControl } from '../../components/notifications/NotificationCenterControl';
 import { OperationalReportsWorkspace } from '../../components/reports/OperationalReportsWorkspace';
 import { AccessSecurityWorkspace } from '../../components/security/AccessSecurityWorkspace';
@@ -36,7 +33,6 @@ import {
   DEMO_INVOICES,
   DEMO_ORGANISATIONS,
   DEMO_SECURITY_INCIDENTS,
-  DEMO_SUPPORT_TICKETS,
   DEVICE_TYPE_LABELS,
 } from '../../data/demoData';
 import { supabase } from '../../lib/supabaseClient';
@@ -44,8 +40,6 @@ import { demoPropertyStore, updateOrganisation } from '../../services/propertySe
 import {
   AppRole,
   AuditLogEntry,
-  DemoInvoiceRecord,
-  LockCommandPhase,
   Organisation,
   ROLE_DEFINITIONS,
   SmartLockDevice,
@@ -60,14 +54,14 @@ type AdminTab =
   | 'security'
   | 'config';
 
-const NAV_ITEMS: { id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: 'overview', label: 'Global Overview', icon: LayoutDashboard },
-  { id: 'organisations', label: 'Organisations & Provisioning', icon: Building2 },
-  { id: 'devices', label: 'Device Simulator', icon: Cpu },
+const NAV_ITEMS: DashboardNavItem[] = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'organisations', label: 'Organisations', icon: Building2 },
+  { id: 'devices', label: 'Devices & Simulator', icon: Cpu },
   { id: 'billing', label: 'Subscriptions & Billing', icon: CreditCard },
   { id: 'reports', label: 'Reports & Exports', icon: BarChart3 },
-  { id: 'security', label: 'Audit & Security', icon: ShieldAlert },
-  { id: 'config', label: 'Roles & Config', icon: Settings },
+  { id: 'security', label: 'Security & Audit', icon: ShieldAlert },
+  { id: 'config', label: 'Roles & Settings', icon: Settings },
 ];
 
 export const AdminDashboardPage: React.FC = () => {
@@ -75,10 +69,7 @@ export const AdminDashboardPage: React.FC = () => {
   const { notify } = useNotification();
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [deviceFilter, setDeviceFilter] = useState<'all' | 'online' | 'attention'>('all');
-  const [simPhases, setSimPhases] = useState<Record<string, LockCommandPhase>>({});
   const [inspectedDevice, setInspectedDevice] = useState<SmartLockDevice | null>(null);
 
   const [organisations, setOrganisations] = useState<Organisation[]>(() =>
@@ -181,13 +172,15 @@ export const AdminDashboardPage: React.FC = () => {
     );
   }, [searchQuery, organisations]);
 
-  const filteredDevices = useMemo(() => {
-    return DEMO_DEVICES.filter((device) => {
-      if (deviceFilter === 'online') return device.connectivity === 'online_simulated';
-      if (deviceFilter === 'attention') return device.connectivity !== 'online_simulated';
-      return true;
-    });
-  }, [deviceFilter]);
+  const onlineDeviceCount = useMemo(
+    () => DEMO_DEVICES.filter((d) => d.connectivity === 'online_simulated').length,
+    []
+  );
+
+  const openAlertsCount = useMemo(
+    () => DEMO_SECURITY_INCIDENTS.filter((i) => i.status !== 'Resolved').length,
+    []
+  );
 
   const handleCreateOrganisation = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -371,48 +364,11 @@ export const AdminDashboardPage: React.FC = () => {
     }
   };
 
-  const triggerSimulatedVerification = (device: SmartLockDevice) => {
-    if (device.deviceType === 'estate_gate' && device.physicalState === 'interlock_hold') {
-      setSimPhases((prev) => ({ ...prev, [device.id]: 'submitted' }));
-      setTimeout(() => {
-        setSimPhases((prev) => ({ ...prev, [device.id]: 'blocked_interlock' }));
-        notify({
-          tone: 'alert',
-          title: `${device.id}: Safety Interlock Triggered`,
-          message: 'Simulated vehicle gate command blocked by obstruction sensor interlock.',
-        });
-      }, 450);
-      return;
-    }
-
-    setSimPhases((prev) => ({ ...prev, [device.id]: 'submitted' }));
-    setTimeout(() => {
-      setSimPhases((prev) => ({ ...prev, [device.id]: 'accepted' }));
-    }, 450);
-    setTimeout(() => {
-      setSimPhases((prev) => ({ ...prev, [device.id]: 'physically_verified' }));
-      notify({
-        tone: 'success',
-        title: `${device.id}: Physically Verified (Simulated)`,
-        message: 'Simulated unlock telemetry completed through all 3 command stages.',
-      });
-    }, 1100);
-  };
-
-  const resetSimulatedDevice = (deviceId: string) => {
-    setSimPhases((prev) => ({ ...prev, [deviceId]: 'idle' }));
-    notify({
-      tone: 'info',
-      title: `${deviceId}: Simulator Reset`,
-      message: 'Device returned to locked demonstration state.',
-    });
-  };
-
   const orgColumns: TableColumn<Organisation>[] = [
     {
       key: 'name',
       header: 'Organisation',
-      render: (org) => <span className="font-medium text-slate-900">{org.name}</span>,
+      render: (org) => <span className="font-semibold text-[#111113]">{org.name}</span>,
     },
     {
       key: 'contact',
@@ -421,7 +377,7 @@ export const AdminDashboardPage: React.FC = () => {
     },
     {
       key: 'tier',
-      header: 'Tier',
+      header: 'Plan Tier',
       render: (org) => <span className="text-slate-600">{org.planTier}</span>,
     },
     {
@@ -439,7 +395,7 @@ export const AdminDashboardPage: React.FC = () => {
     {
       key: 'status',
       header: 'Status',
-      render: (org) => <span className="text-xs font-medium text-blue-700">{org.status}</span>,
+      render: (org) => <span className="text-xs font-semibold text-[#048A1A]">{org.status}</span>,
     },
     {
       key: 'actions',
@@ -449,7 +405,7 @@ export const AdminDashboardPage: React.FC = () => {
         <button
           type="button"
           onClick={() => openEditOrg(org)}
-          className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#111113] transition-colors hover:bg-slate-50 cursor-pointer"
         >
           Edit
         </button>
@@ -457,393 +413,395 @@ export const AdminDashboardPage: React.FC = () => {
     },
   ];
 
-  const invoiceColumns: TableColumn<DemoInvoiceRecord>[] = [
-    {
-      key: 'id',
-      header: 'Invoice ID',
-      render: (inv) => (
-        <span className="font-mono text-xs font-medium text-slate-900 tabular-nums">{inv.id}</span>
-      ),
-    },
-    {
-      key: 'org',
-      header: 'Organisation',
-      render: (inv) => <span className="text-slate-800">{inv.organisationName}</span>,
-    },
-    {
-      key: 'period',
-      header: 'Period',
-      render: (inv) => <span className="text-slate-600">{inv.billingPeriod}</span>,
-    },
-    {
-      key: 'amount',
-      header: 'Amount (KES)',
-      align: 'right',
-      render: (inv) => (
-        <span className="font-mono text-slate-900">{inv.amountKes.toLocaleString('en-KE')}</span>
-      ),
-    },
-    {
-      key: 'status',
-      header: 'Record Status',
-      render: (inv) => <span className="text-xs font-medium text-slate-700">{inv.status}</span>,
-    },
-  ];
-
-  const currentTabTitle =
-    NAV_ITEMS.find((item) => item.id === activeTab)?.label ?? 'Global Overview';
-
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex">
-      <aside className="hidden w-64 shrink-0 flex-col bg-[#0A192F] text-slate-200 lg:flex">
-        <div className="border-b border-slate-800 px-6 py-5">
-          <BrandMark tone="light" />
-          <p className="mt-2 text-xs text-slate-400">Mavada Super Admin</p>
-        </div>
-
-        <nav aria-label="Admin sections" className="flex-1 space-y-1 px-3 py-4">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`flex w-full min-h-[42px] items-center gap-3 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                  active
-                    ? 'bg-blue-600 text-white'
-                    : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="truncate">{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="border-t border-slate-800 p-4">
-          <p className="truncate text-xs font-medium text-white">{user?.fullName}</p>
-          <p className="truncate text-xs text-slate-400">{user?.email}</p>
+    <DashboardShell
+      portalLabel="Super Admin Console"
+      breadcrumbPrefix="Mavada Super Admin"
+      navItems={NAV_ITEMS}
+      activeTab={activeTab}
+      onSelectTab={(id) => setActiveTab(id as AdminTab)}
+      navLayoutId="admin-nav-active"
+      userFullName={user?.fullName}
+      userEmail={user?.email}
+      onSignOut={() => void signOut()}
+      headerActions={
+        <>
+          <NotificationCenterControl
+            portalScope="admin"
+            userEmail={user?.email ?? 'admin@mavadatech.co.ke'}
+            authCtx={{ supabaseEnabled, accessToken }}
+            onNavigateTab={(tabId) => setActiveTab(tabId as AdminTab)}
+            onNotify={notify}
+          />
           <button
             type="button"
-            onClick={() => void signOut()}
-            className="mt-3 flex w-full min-h-[40px] items-center justify-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 transition-colors cursor-pointer"
+            onClick={() => setProvisionModalOpen(true)}
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#111113] transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Sign Out</span>
+            <UserPlus className="h-4 w-4 text-[#0E148B]" aria-hidden="true" />
+            <span className="hidden sm:inline">Provision Account</span>
           </button>
-        </div>
-      </aside>
+          <button
+            type="button"
+            onClick={() => setActiveTab('devices')}
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#0E148B] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0A0F6E] whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Activity className="h-4 w-4" aria-hidden="true" />
+            <span>Simulator</span>
+          </button>
+        </>
+      }
+    >
+      {activeTab === 'overview' && (
+        <>
+          {/* Compact Welcome Header */}
+          <section className="flex flex-col justify-between gap-4 rounded-2xl border border-[#0C1A4B] bg-[#07102E] p-6 text-white sm:flex-row sm:items-center mavada-navy-grid">
+            <div>
+              <p className="text-xs font-semibold text-[#19AEFD]">
+                Mavada Technologies · Platform Operations
+              </p>
+              <h2 className="mt-1 font-display text-xl font-bold tracking-tight sm:text-2xl">
+                Welcome back, {user?.fullName ?? 'Platform Administrator'}
+              </h2>
+              <p className="mt-1 text-xs text-slate-300 sm:text-sm">
+                Oversee customer organisations, registered SmartLocks, subscriptions, and security telemetry.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setOrgModalOpen(true)}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0E148B] px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-[#19AEFD]/40 transition-colors hover:bg-[#132795] cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>New Organisation</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('billing')}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-white/15 cursor-pointer whitespace-nowrap"
+              >
+                <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Subscriptions</span>
+              </button>
+            </div>
+          </section>
 
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-slate-950/60"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <aside className="relative z-10 flex w-72 flex-col bg-[#0A192F] text-slate-200">
-            <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
-              <BrandMark tone="light" />
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(false)}
-                aria-label="Close navigation menu"
-                className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <nav className="flex-1 space-y-1 px-3 py-4">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveTab(item.id);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`flex w-full min-h-[44px] items-center gap-3 rounded-lg px-3.5 py-2 text-sm font-medium ${
-                      active ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800'
-                    }`}
+          {/* Key Statistics */}
+          <section
+            aria-label="Platform summary metrics"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+          >
+            <MetricCard
+              label="Customer Organisations"
+              value={organisations.length}
+              detail={`${DEMO_ESTATES.length} active estates`}
+              icon={Building2}
+              tone="accent"
+            />
+            <MetricCard
+              label="Registered Devices"
+              value={DEMO_DEVICES.length}
+              detail={`${onlineDeviceCount}/${DEMO_DEVICES.length} online (simulated)`}
+              icon={Cpu}
+              tone="success"
+            />
+            <MetricCard
+              label="Security Alerts"
+              value={openAlertsCount}
+              detail="Gate interlock & telemetry checks"
+              icon={ShieldAlert}
+              tone={openAlertsCount > 0 ? 'alert' : 'default'}
+            />
+            <MetricCard
+              label="RBAC Roles Active"
+              value={Object.keys(ROLE_DEFINITIONS).length}
+              detail="Protected by PostgreSQL RLS"
+              icon={ShieldCheck}
+            />
+          </section>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {/* Organisations Snapshot */}
+            <SectionCard
+              title="Organisations Overview"
+              description="Customer portfolios provisioned on Mavada SmartLock"
+              noPadding
+              action={
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('organisations')}
+                  className="text-xs font-semibold text-[#0E148B] hover:text-[#0A0F6E] cursor-pointer"
+                >
+                  Manage All
+                </button>
+              }
+            >
+              <div className="divide-y divide-slate-100">
+                {organisations.slice(0, 4).map((org) => (
+                  <div
+                    key={org.id}
+                    className="flex items-center justify-between gap-4 px-5 py-3.5"
                   >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
-            <div className="border-t border-slate-800 p-4">
-              <button
-                type="button"
-                onClick={() => void signOut()}
-                className="flex w-full min-h-[44px] items-center justify-center gap-2 rounded-lg border border-slate-700 text-xs font-medium text-white"
-              >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                <span>Sign Out</span>
-              </button>
-            </div>
-          </aside>
-        </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[#111113]">{org.name}</p>
+                      <p className="truncate text-xs text-slate-500">
+                        {org.primaryContact} · {org.planTier}
+                      </p>
+                    </div>
+                    <div className="text-right text-xs tabular-nums shrink-0">
+                      <p className="font-semibold text-[#048A1A]">{org.status}</p>
+                      <p className="text-slate-500">{org.unitCount} units</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </SectionCard>
+
+            {/* Security Alerts */}
+            <SectionCard
+              title="Security Alerts & Interlocks"
+              description="Hardware safety holds and recent platform events"
+              noPadding
+              action={
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('security')}
+                  className="text-xs font-semibold text-[#0E148B] hover:text-[#0A0F6E] cursor-pointer"
+                >
+                  Security Center
+                </button>
+              }
+            >
+              <div className="divide-y divide-slate-100">
+                {DEMO_SECURITY_INCIDENTS.map((incident) => (
+                  <div key={incident.id} className="px-5 py-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-2 text-slate-500">
+                        <span className="font-mono font-semibold text-[#111113] tabular-nums">
+                          {incident.id}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span
+                          className={
+                            incident.severity === 'High'
+                              ? 'font-semibold text-red-700'
+                              : 'font-semibold text-amber-700'
+                          }
+                        >
+                          {incident.severity} Severity
+                        </span>
+                      </div>
+                      <span className="font-medium text-slate-700">{incident.status}</span>
+                    </div>
+                    <p className="mt-1 text-sm text-slate-800">{incident.summary}</p>
+                    <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
+                      {incident.organisationName} · {incident.timestamp}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </SectionCard>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {/* Subscription & Invoice Overview */}
+            <SectionCard
+              title="Subscription & Invoice Snapshot"
+              description="Recent commercial billing records across customer accounts"
+              noPadding
+              action={
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('billing')}
+                  className="text-xs font-semibold text-[#0E148B] hover:text-[#0A0F6E] cursor-pointer"
+                >
+                  Open Billing
+                </button>
+              }
+            >
+              <div className="divide-y divide-slate-100">
+                {DEMO_INVOICES.slice(0, 4).map((inv) => (
+                  <div
+                    key={inv.id}
+                    className="flex items-center justify-between gap-4 px-5 py-3.5 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-[#111113]">
+                        {inv.organisationName}
+                      </p>
+                      <p className="mt-0.5 font-mono text-slate-500 tabular-nums">
+                        {inv.id} · {inv.billingPeriod}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0 tabular-nums">
+                      <p className="font-mono font-semibold text-[#111113]">
+                        KES {inv.amountKes.toLocaleString('en-KE')}
+                      </p>
+                      <p className="mt-0.5 text-slate-500">{inv.status}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </SectionCard>
+
+            {/* Recent Activity */}
+            <SectionCard
+              title="Recent Platform Activity"
+              description="Latest audited actions across roles and organisations"
+              noPadding
+              action={
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('reports')}
+                  className="text-xs font-semibold text-[#0E148B] hover:text-[#0A0F6E] cursor-pointer"
+                >
+                  View Reports
+                </button>
+              }
+            >
+              <div className="divide-y divide-slate-100">
+                {auditLogs.slice(0, 4).map((log) => (
+                  <div key={log.id} className="px-5 py-3.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-semibold text-[#0E148B]">{log.action}</span>
+                      <span className="font-mono text-slate-400 tabular-nums">
+                        {log.createdAt.slice(0, 16).replace('T', ' ')}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-slate-600">
+                      {log.actorEmail ?? 'System'} ({log.actorRole}) · {log.targetType}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </SectionCard>
+          </div>
+        </>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <DemoBanner />
-
-        <header className="border-b border-slate-200 bg-white px-4 py-3.5 sm:px-6">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                aria-label="Open navigation menu"
-                className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700 lg:hidden"
-              >
-                <Menu className="h-5 w-5" />
-              </button>
-              <div className="min-w-0">
-                <p className="text-xs text-slate-500">Mavada Super Admin / {currentTabTitle}</p>
-                <h1 className="truncate font-display text-lg font-semibold text-slate-900">
-                  {currentTabTitle}
-                </h1>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <NotificationCenterControl
-                portalScope="admin"
-                userEmail={user?.email ?? 'admin@mavadatech.co.ke'}
-                authCtx={{ supabaseEnabled, accessToken }}
-                onNavigateTab={(tabId) => setActiveTab(tabId as AdminTab)}
-                onNotify={notify}
-              />
-              <button
-                type="button"
-                onClick={() => setProvisionModalOpen(true)}
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <UserPlus className="h-4 w-4" aria-hidden="true" />
-                <span className="hidden sm:inline">Provision Account</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('devices')}
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#0A192F] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#112442] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Activity className="h-4 w-4" aria-hidden="true" />
-                <span>Simulator</span>
-              </button>
-            </div>
-          </div>
-        </header>
-
-        <main className="flex-1 p-4 sm:p-6">
-          <div className="mx-auto max-w-6xl space-y-6">
-            {activeTab === 'overview' && (
-              <>
-                <section
-                  aria-label="Platform summary metrics"
-                  className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
-                >
-                  <MetricCard
-                    label="Organisations"
-                    value={organisations.length}
-                    detail={`${DEMO_ESTATES.length} sample estates`}
-                  />
-                  <MetricCard
-                    label="Simulated Devices"
-                    value={DEMO_DEVICES.length}
-                    detail="All hardware marked SIMULATED"
-                    tone="accent"
-                  />
-                  <MetricCard
-                    label="Open Security Events"
-                    value={DEMO_SECURITY_INCIDENTS.filter((i) => i.status !== 'Resolved').length}
-                    detail="1 gate safety interlock hold"
-                    tone="alert"
-                  />
-                  <MetricCard
-                    label="RBAC Roles Active"
-                    value={Object.keys(ROLE_DEFINITIONS).length}
-                    detail="Protected by PostgreSQL RLS"
-                  />
-                </section>
-
-                <SectionCard
-                  title="Active Security Alerts (Demo)"
-                  description="Hardware safety interlocks and connectivity anomalies across demo estates"
-                  noPadding
-                  action={
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('security')}
-                      className="text-xs font-medium text-blue-700 hover:text-blue-800 cursor-pointer"
-                    >
-                      View Audit &amp; Logs
-                    </button>
-                  }
-                >
-                  <div className="divide-y divide-slate-100">
-                    {DEMO_SECURITY_INCIDENTS.map((incident) => (
-                      <div
-                        key={incident.id}
-                        className="flex flex-col justify-between gap-2 px-5 py-4 sm:flex-row sm:items-center"
-                      >
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                            <span className="font-mono font-medium text-slate-900 tabular-nums">
-                              {incident.id}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <span
-                              className={
-                                incident.severity === 'High'
-                                  ? 'font-semibold text-red-700'
-                                  : 'font-medium text-amber-700'
-                              }
-                            >
-                              {incident.severity} Severity
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <span>{incident.organisationName}</span>
-                          </div>
-                          <p className="mt-1 text-sm text-slate-800">{incident.summary}</p>
-                        </div>
-                        <div className="text-xs text-slate-500 tabular-nums shrink-0 sm:text-right">
-                          <p className="font-medium text-slate-700">{incident.status}</p>
-                          <p>{incident.timestamp}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </SectionCard>
-              </>
-            )}
-
-            {activeTab === 'organisations' && (
-              <SectionCard
-                title="Customer Organisations"
-                description="Multi-tenant isolation enforced via Supabase Row Level Security"
-                noPadding
-                action={
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="relative w-48 sm:w-56">
-                      <Search
-                        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                        aria-hidden="true"
-                      />
-                      <TextInput
-                        type="search"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Filter organisations..."
-                        className="pl-9 min-h-[38px]"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setOrgModalOpen(true)}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#0A192F] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#112442] cursor-pointer whitespace-nowrap"
-                    >
-                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>New Organisation</span>
-                    </button>
-                  </div>
-                }
-              >
-                <DataTable
-                  columns={orgColumns}
-                  rows={filteredOrgs}
-                  rowKey={(org) => org.id}
+      {activeTab === 'organisations' && (
+        <SectionCard
+          title="Customer Organisations"
+          description="Multi-tenant isolation enforced via Supabase Row Level Security"
+          noPadding
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative w-48 sm:w-56">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
                 />
-              </SectionCard>
-            )}
-
-            {activeTab === 'devices' && (
-              <DeviceManagementWorkspace
-                scopeMode="global"
-                authCtx={{ supabaseEnabled, accessToken }}
-                canManageDevices={true}
-                canSimulateEvents={true}
-                onNotify={notify}
-              />
-            )}
-
-            {activeTab === 'billing' && (
-              <CommercialBillingWorkspace
-                scopeMode="global"
-                authCtx={{ supabaseEnabled, accessToken }}
-                actor={{
-                  email: user?.email ?? 'admin@mavadatech.co.ke',
-                  role: user?.role ?? 'super_admin',
-                }}
-                canManageCommercial={true}
-                canManagePlans={true}
-                onNotify={notify}
-              />
-            )}
-
-            {activeTab === 'reports' && (
-              <OperationalReportsWorkspace
-                scopeMode="global"
-                authCtx={{ supabaseEnabled, accessToken }}
-                canViewRevenueReport={true}
-                onNotify={notify}
-              />
-            )}
-
-            {activeTab === 'security' && (
-              <AccessSecurityWorkspace
-                scopeMode="global"
-                authCtx={{ supabaseEnabled, accessToken }}
-                actor={{
-                  name: user?.fullName ?? 'Super Admin',
-                  email: user?.email ?? 'admin@mavadatech.co.ke',
-                  role: user?.role ?? 'super_admin',
-                }}
-                canManagePermissions={true}
-                canAuthoriseCommands={true}
-                onNotify={notify}
-              />
-            )}
-
-            {activeTab === 'config' && (
-              <SectionCard
-                title="Role Definitions & Security Safeguards"
-                description="All 9 platform and organisation roles enforced by backend endpoints and PostgreSQL RLS."
+                <TextInput
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Filter organisations..."
+                  className="pl-9 min-h-[38px]"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setOrgModalOpen(true)}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#0E148B] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0A0F6E] cursor-pointer whitespace-nowrap"
               >
-                <div className="space-y-4">
-                  <InlineNotice
-                    tone="info"
-                    title="Privileged Provisioning Boundary"
-                    message="Public tenant registration cannot create Super Admin or staff roles. Service-role credentials remain strictly on the Express server."
-                  />
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-                    {(Object.keys(ROLE_DEFINITIONS) as AppRole[]).map((roleKey) => {
-                      const def = ROLE_DEFINITIONS[roleKey];
-                      return (
-                        <div key={roleKey} className="rounded-lg border border-slate-200 p-4">
-                          <p className="text-xs font-medium text-blue-700">
-                            Portal: {def.portal}
-                          </p>
-                          <p className="mt-1 font-display text-sm font-semibold text-slate-900">
-                            {def.label}
-                          </p>
-                          <p className="mt-1 text-xs text-slate-600">{def.description}</p>
-                        </div>
-                      );
-                    })}
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>New Organisation</span>
+              </button>
+            </div>
+          }
+        >
+          <DataTable
+            columns={orgColumns}
+            rows={filteredOrgs}
+            rowKey={(org) => org.id}
+          />
+        </SectionCard>
+      )}
+
+      {activeTab === 'devices' && (
+        <DeviceManagementWorkspace
+          scopeMode="global"
+          authCtx={{ supabaseEnabled, accessToken }}
+          canManageDevices={true}
+          canSimulateEvents={true}
+          onNotify={notify}
+        />
+      )}
+
+      {activeTab === 'billing' && (
+        <CommercialBillingWorkspace
+          scopeMode="global"
+          authCtx={{ supabaseEnabled, accessToken }}
+          actor={{
+            email: user?.email ?? 'admin@mavadatech.co.ke',
+            role: user?.role ?? 'super_admin',
+          }}
+          canManageCommercial={true}
+          canManagePlans={true}
+          onNotify={notify}
+        />
+      )}
+
+      {activeTab === 'reports' && (
+        <OperationalReportsWorkspace
+          scopeMode="global"
+          authCtx={{ supabaseEnabled, accessToken }}
+          canViewRevenueReport={true}
+          onNotify={notify}
+        />
+      )}
+
+      {activeTab === 'security' && (
+        <AccessSecurityWorkspace
+          scopeMode="global"
+          authCtx={{ supabaseEnabled, accessToken }}
+          actor={{
+            name: user?.fullName ?? 'Super Admin',
+            email: user?.email ?? 'admin@mavadatech.co.ke',
+            role: user?.role ?? 'super_admin',
+          }}
+          canManagePermissions={true}
+          canAuthoriseCommands={true}
+          onNotify={notify}
+        />
+      )}
+
+      {activeTab === 'config' && (
+        <SectionCard
+          title="Role Definitions & Security Safeguards"
+          description="All 9 platform and organisation roles enforced by backend endpoints and PostgreSQL RLS."
+        >
+          <div className="space-y-4">
+            <InlineNotice
+              tone="info"
+              title="Privileged Provisioning Boundary"
+              message="Public tenant registration cannot create Super Admin or staff roles. Service-role credentials remain strictly on the Express server."
+            />
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {(Object.keys(ROLE_DEFINITIONS) as AppRole[]).map((roleKey) => {
+                const def = ROLE_DEFINITIONS[roleKey];
+                return (
+                  <div
+                    key={roleKey}
+                    className="rounded-xl border border-slate-200 bg-[#F7F9FC]/60 p-4"
+                  >
+                    <p className="text-xs font-semibold text-[#0E148B]">
+                      Portal: {def.portal}
+                    </p>
+                    <p className="mt-1 font-display text-sm font-bold text-[#111113]">
+                      {def.label}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                      {def.description}
+                    </p>
                   </div>
-                </div>
-              </SectionCard>
-            )}
+                );
+              })}
+            </div>
           </div>
-        </main>
-      </div>
+        </SectionCard>
+      )}
 
       {/* Device Telemetry Inspector Modal */}
       <Modal
@@ -855,7 +813,7 @@ export const AdminDashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setInspectedDevice(null)}
-            className="min-h-[40px] rounded-lg bg-[#0A192F] px-4 py-2 text-xs font-medium text-white hover:bg-[#112442] cursor-pointer"
+            className="min-h-[40px] rounded-xl bg-[#07102E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0C1A4B] cursor-pointer"
           >
             Close Inspector
           </button>
@@ -863,25 +821,25 @@ export const AdminDashboardPage: React.FC = () => {
       >
         {inspectedDevice && (
           <dl className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-            <div className="rounded-lg bg-slate-50 p-3">
+            <div className="rounded-xl bg-[#F7F9FC] p-3.5">
               <dt className="text-slate-500">Serial Number</dt>
-              <dd className="mt-1 font-mono font-medium text-slate-900">
+              <dd className="mt-1 font-mono font-semibold text-[#111113]">
                 {inspectedDevice.serialNumber}
               </dd>
             </div>
-            <div className="rounded-lg bg-slate-50 p-3">
+            <div className="rounded-xl bg-[#F7F9FC] p-3.5">
               <dt className="text-slate-500">Device Type</dt>
-              <dd className="mt-1 font-medium text-slate-900">
+              <dd className="mt-1 font-semibold text-[#111113]">
                 {DEVICE_TYPE_LABELS[inspectedDevice.deviceType]}
               </dd>
             </div>
-            <div className="rounded-lg bg-slate-50 p-3">
+            <div className="rounded-xl bg-[#F7F9FC] p-3.5">
               <dt className="text-slate-500">Transport Layer</dt>
-              <dd className="mt-1 font-medium text-slate-900">{inspectedDevice.transportMode}</dd>
+              <dd className="mt-1 font-semibold text-[#111113]">{inspectedDevice.transportMode}</dd>
             </div>
-            <div className="rounded-lg bg-slate-50 p-3">
+            <div className="rounded-xl bg-[#F7F9FC] p-3.5">
               <dt className="text-slate-500">Firmware &amp; Install Date</dt>
-              <dd className="mt-1 font-mono text-slate-900 tabular-nums">
+              <dd className="mt-1 font-mono text-[#111113] tabular-nums">
                 {inspectedDevice.firmwareVersion} · {inspectedDevice.installedAt}
               </dd>
             </div>
@@ -943,14 +901,14 @@ export const AdminDashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setOrgModalOpen(false)}
-              className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700"
+              className="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={orgSubmitting}
-              className="min-h-[40px] rounded-lg bg-[#0A192F] px-4 py-2 text-xs font-medium text-white hover:bg-[#112442] disabled:opacity-60 cursor-pointer"
+              className="min-h-[40px] rounded-xl bg-[#0E148B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0A0F6E] disabled:opacity-60 cursor-pointer"
             >
               {orgSubmitting ? 'Creating...' : 'Create Organisation'}
             </button>
@@ -1024,14 +982,14 @@ export const AdminDashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setProvisionModalOpen(false)}
-              className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700"
+              className="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={acctSubmitting}
-              className="min-h-[40px] rounded-lg bg-blue-700 px-4 py-2 text-xs font-medium text-white hover:bg-blue-800 disabled:opacity-60 cursor-pointer"
+              className="min-h-[40px] rounded-xl bg-[#0E148B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0A0F6E] disabled:opacity-60 cursor-pointer"
             >
               {acctSubmitting ? 'Provisioning...' : 'Provision Account'}
             </button>
@@ -1073,20 +1031,20 @@ export const AdminDashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setEditingOrg(null)}
-              className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700"
+              className="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={orgSubmitting}
-              className="min-h-[40px] rounded-lg bg-[#0A192F] px-4 py-2 text-xs font-medium text-white hover:bg-[#112442] disabled:opacity-60 cursor-pointer"
+              className="min-h-[40px] rounded-xl bg-[#0E148B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0A0F6E] disabled:opacity-60 cursor-pointer"
             >
               {orgSubmitting ? 'Saving...' : 'Save Organisation'}
             </button>
           </div>
         </form>
       </Modal>
-    </div>
+    </DashboardShell>
   );
 };

@@ -1,19 +1,21 @@
 import React from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { AlertTriangle, CheckCircle2, Info, ShieldAlert, X } from 'lucide-react';
 import { NotificationTone, useNotification } from '../../context/NotificationContext';
+import { MAVADA_EASE } from '../motion/MotionPrimitives';
 
 const TONE_STYLES: Record<
   NotificationTone,
   { container: string; iconColor: string; Icon: React.ComponentType<{ className?: string }> }
 > = {
   info: {
-    container: 'border-blue-200 bg-white text-slate-900',
-    iconColor: 'text-blue-700',
+    container: 'border-slate-200 bg-white text-[#111113]',
+    iconColor: 'text-[#0E148B]',
     Icon: Info,
   },
   success: {
-    container: 'border-emerald-200 bg-white text-slate-900',
-    iconColor: 'text-emerald-700',
+    container: 'border-[#03B624]/30 bg-white text-[#111113]',
+    iconColor: 'text-[#048A1A]',
     Icon: CheckCircle2,
   },
   warning: {
@@ -31,40 +33,44 @@ const TONE_STYLES: Record<
 export const ToastContainer: React.FC = () => {
   const { items, dismiss } = useNotification();
 
-  if (items.length === 0) return null;
-
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-20 right-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2.5 md:bottom-5"
+      className="pointer-events-none fixed bottom-20 right-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2.5 md:bottom-5"
     >
-      {items.map((item) => {
-        const style = TONE_STYLES[item.tone];
-        const Icon = style.Icon;
-        return (
-          <div
-            key={item.id}
-            role="status"
-            className={`flex items-start gap-3 rounded-xl border p-3.5 shadow-lg ${style.container}`}
-          >
-            <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${style.iconColor}`} aria-hidden="true" />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold">{item.title}</p>
-              {item.message && (
-                <p className="mt-0.5 text-xs text-slate-600 leading-relaxed">{item.message}</p>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => dismiss(item.id)}
-              aria-label="Dismiss notification"
-              className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+      <AnimatePresence initial={false}>
+        {items.map((item) => {
+          const style = TONE_STYLES[item.tone];
+          const Icon = style.Icon;
+          return (
+            <motion.div
+              key={item.id}
+              role="status"
+              initial={{ opacity: 0, y: 12, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.97 }}
+              transition={{ duration: 0.2, ease: MAVADA_EASE }}
+              className={`pointer-events-auto flex items-start gap-3 rounded-xl border p-3.5 shadow-lg ${style.container}`}
             >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        );
-      })}
+              <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${style.iconColor}`} aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold">{item.title}</p>
+                {item.message && (
+                  <p className="mt-0.5 text-xs text-slate-600 leading-relaxed">{item.message}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => dismiss(item.id)}
+                aria-label="Dismiss notification"
+                className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </motion.div>
+          );
+        })}
+      </AnimatePresence>
     </div>
   );
 };

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { MotionConfig } from 'motion/react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { OfflineIndicator } from './components/pwa/OfflineIndicator';
 import { PortalGuard } from './components/routing/PortalGuard';
@@ -19,9 +20,10 @@ import { TenantLoginPage } from './pages/tenant/TenantLoginPage';
 
 export default function App() {
   return (
-    <NotificationProvider>
-      <AuthProvider>
-        <BrowserRouter>
+    <MotionConfig reducedMotion="user">
+      <NotificationProvider>
+        <AuthProvider>
+          <BrowserRouter>
           <Routes>
             <Route path="/" element={<PortalGatewayPage />} />
 
@@ -63,8 +65,9 @@ export default function App() {
           </Routes>
           <OfflineIndicator />
           <ToastContainer />
-        </BrowserRouter>
-      </AuthProvider>
-    </NotificationProvider>
+          </BrowserRouter>
+        </AuthProvider>
+      </NotificationProvider>
+    </MotionConfig>
   );
 }

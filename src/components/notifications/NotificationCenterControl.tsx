@@ -115,11 +115,11 @@ export const NotificationCenterControl: React.FC<NotificationCenterControlProps>
           void loadData();
         }}
         aria-label={`Notifications (${unreadCount} unread)`}
-        className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer shrink-0"
+        className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#111113] transition-colors hover:bg-slate-50 cursor-pointer shrink-0"
       >
         <Bell className="h-4 w-4" aria-hidden="true" />
         {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-blue-700 px-1 text-[10px] font-semibold text-white tabular-nums">
+          <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#0E148B] px-1 text-[10px] font-semibold text-white tabular-nums">
             {unreadCount}
           </span>
         )}
@@ -149,7 +149,7 @@ export const NotificationCenterControl: React.FC<NotificationCenterControlProps>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="min-h-[38px] rounded-lg bg-[#0A192F] px-4 py-1.5 text-xs font-medium text-white cursor-pointer"
+              className="min-h-[38px] rounded-xl bg-[#07102E] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0C1A4B] cursor-pointer"
             >
               Close
             </button>
@@ -337,7 +337,7 @@ export const NotificationCenterControl: React.FC<NotificationCenterControlProps>
                 <button
                   type="submit"
                   disabled={savingPrefs}
-                  className="min-h-[38px] rounded-lg bg-[#0A192F] px-4 py-2 text-xs font-medium text-white hover:bg-[#112442] cursor-pointer"
+                  className="min-h-[38px] rounded-xl bg-[#0E148B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0A0F6E] cursor-pointer"
                 >
                   {savingPrefs ? 'Saving...' : 'Save Notification Preferences'}
                 </button>

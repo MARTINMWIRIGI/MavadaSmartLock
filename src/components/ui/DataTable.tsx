@@ -1,4 +1,5 @@
 import React from 'react';
+import { Inbox } from 'lucide-react';
 
 export interface TableColumn<T> {
   key: string;
@@ -14,6 +15,7 @@ interface DataTableProps<T> {
   rowKey: (row: T) => string;
   emptyTitle?: string;
   emptyMessage?: string;
+  emptyAction?: React.ReactNode;
   onRowClick?: (row: T) => void;
 }
 
@@ -22,14 +24,19 @@ export function DataTable<T>({
   rows,
   rowKey,
   emptyTitle = 'No records available',
-  emptyMessage = 'No demonstration records match the current filter.',
+  emptyMessage = 'No records match the current filter criteria.',
+  emptyAction,
   onRowClick,
 }: DataTableProps<T>) {
   if (rows.length === 0) {
     return (
-      <div className="px-6 py-10 text-center">
-        <p className="font-display text-sm font-semibold text-slate-900">{emptyTitle}</p>
-        <p className="mt-1 text-xs text-slate-500">{emptyMessage}</p>
+      <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+          <Inbox className="h-5 w-5" aria-hidden="true" />
+        </div>
+        <p className="mt-3 font-display text-sm font-semibold text-[#111113]">{emptyTitle}</p>
+        <p className="mt-1 max-w-sm text-xs text-slate-500 leading-relaxed">{emptyMessage}</p>
+        {emptyAction && <div className="mt-4">{emptyAction}</div>}
       </div>
     );
   }
@@ -38,7 +45,7 @@ export function DataTable<T>({
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead>
-          <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+          <tr className="border-b border-slate-200 bg-[#F7F9FC] text-xs font-semibold text-slate-600">
             {columns.map((col) => (
               <th
                 key={col.key}
@@ -58,8 +65,8 @@ export function DataTable<T>({
               onClick={onRowClick ? () => onRowClick(row) : undefined}
               className={
                 onRowClick
-                  ? 'cursor-pointer hover:bg-slate-50 transition-colors'
-                  : 'hover:bg-slate-50/60'
+                  ? 'cursor-pointer transition-colors duration-150 hover:bg-[#F7F9FC]'
+                  : 'transition-colors duration-150 hover:bg-[#F7F9FC]/70'
               }
             >
               {columns.map((col) => (
