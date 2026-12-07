@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { BrandMark } from '../../components/common/BrandMark';
 import { DemoBanner } from '../../components/common/DemoBanner';
+import { DeviceManagementWorkspace } from '../../components/devices/DeviceManagementWorkspace';
+import { AccessSecurityWorkspace } from '../../components/security/AccessSecurityWorkspace';
 import { MetricCard, SectionCard } from '../../components/ui/Card';
 import { DataTable, TableColumn } from '../../components/ui/DataTable';
 import { FormField, SelectInput, TextInput } from '../../components/ui/FormControls';
@@ -749,107 +751,13 @@ export const AdminDashboardPage: React.FC = () => {
             )}
 
             {activeTab === 'devices' && (
-              <SectionCard
-                title="Device Registry & Command Simulator"
-                description="All devices below are SIMULATED software models. Gate controllers enforce obstruction safety interlocks."
-                noPadding
-                action={
-                  <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
-                    {(['all', 'online', 'attention'] as const).map((mode) => (
-                      <button
-                        key={mode}
-                        type="button"
-                        onClick={() => setDeviceFilter(mode)}
-                        className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                          deviceFilter === mode
-                            ? 'bg-white text-slate-900 shadow-sm'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        {mode === 'all' ? 'All Devices' : mode === 'online' ? 'Online' : 'Attention'}
-                      </button>
-                    ))}
-                  </div>
-                }
-              >
-                <div className="divide-y divide-slate-100">
-                  {filteredDevices.map((device) => {
-                    const phase = simPhases[device.id] ?? 'idle';
-                    return (
-                      <div
-                        key={device.id}
-                        className="flex flex-col justify-between gap-4 px-5 py-4 lg:flex-row lg:items-center"
-                      >
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                            <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                              {device.id}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <span className="font-semibold text-blue-700">
-                              {device.simulationTag}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <span>{DEVICE_TYPE_LABELS[device.deviceType]}</span>
-                            <span aria-hidden="true">·</span>
-                            <span className="font-mono tabular-nums">{device.firmwareVersion}</span>
-                          </div>
-                          <p className="text-sm font-medium text-slate-900">
-                            {device.accessPointName}
-                          </p>
-                          <p className="text-xs text-slate-500">
-                            {device.estateName} · {device.locationLabel} · {device.transportMode}
-                            {device.batteryPercent !== null
-                              ? ` · Battery ${device.batteryPercent}%`
-                              : ' · Mains Powered'}
-                          </p>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                          <span className="text-xs font-medium text-slate-700">
-                            {phase === 'idle' &&
-                              (device.physicalState === 'interlock_hold'
-                                ? 'Safety Interlock Active'
-                                : 'Locked (Simulated)')}
-                            {phase === 'submitted' && '1. Command Submitted...'}
-                            {phase === 'accepted' && '2. Gateway Accepted...'}
-                            {phase === 'physically_verified' &&
-                              '3. Physically Verified (Simulated)'}
-                            {phase === 'blocked_interlock' &&
-                              'Blocked: Safety Interlock Triggered'}
-                          </span>
-
-                          <button
-                            type="button"
-                            onClick={() => setInspectedDevice(device)}
-                            className="min-h-[38px] rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap"
-                          >
-                            Inspect
-                          </button>
-
-                          {phase === 'idle' ? (
-                            <button
-                              type="button"
-                              onClick={() => triggerSimulatedVerification(device)}
-                              className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
-                            >
-                              Run Unlock Simulation
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => resetSimulatedDevice(device.id)}
-                              className="min-h-[38px] rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap"
-                            >
-                              Reset Simulation
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </SectionCard>
+              <DeviceManagementWorkspace
+                scopeMode="global"
+                authCtx={{ supabaseEnabled, accessToken }}
+                canManageDevices={true}
+                canSimulateEvents={true}
+                onNotify={notify}
+              />
             )}
 
             {activeTab === 'billing' && (
@@ -867,70 +775,18 @@ export const AdminDashboardPage: React.FC = () => {
             )}
 
             {activeTab === 'security' && (
-              <div className="space-y-6">
-                <SectionCard
-                  title={supabaseEnabled ? 'Global Audit Logs' : 'Audit Log Foundation (Demo)'}
-                  description="Append-only security trail recorded server-side on auth, provisioning, and organisation changes."
-                  noPadding
-                >
-                  <div className="divide-y divide-slate-100">
-                    {auditLogs.map((log) => (
-                      <div
-                        key={log.id}
-                        className="flex flex-col justify-between gap-1 px-5 py-3.5 sm:flex-row sm:items-center"
-                      >
-                        <div>
-                          <p className="text-xs font-semibold text-slate-900">
-                            {log.action} · <span className="font-normal text-slate-600">{log.targetType}</span>
-                          </p>
-                          <p className="text-xs text-slate-500">
-                            Actor: {log.actorEmail ?? 'system'} ({log.actorRole})
-                          </p>
-                        </div>
-                        <span className="font-mono text-xs tabular-nums text-slate-500">
-                          {log.createdAt}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </SectionCard>
-
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                  <SectionCard title="Security Incidents (Demo)" noPadding>
-                    <div className="divide-y divide-slate-100">
-                      {DEMO_SECURITY_INCIDENTS.map((inc) => (
-                        <div key={inc.id} className="px-5 py-4">
-                          <div className="flex items-center justify-between text-xs text-slate-500">
-                            <span className="font-mono font-medium text-slate-900">{inc.id}</span>
-                            <span className="tabular-nums">{inc.timestamp}</span>
-                          </div>
-                          <p className="mt-1.5 text-sm text-slate-800">{inc.summary}</p>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {inc.estateName} · Device {inc.deviceId} · Status: {inc.status}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </SectionCard>
-
-                  <SectionCard title="Support Tickets (Demo)" noPadding>
-                    <div className="divide-y divide-slate-100">
-                      {DEMO_SUPPORT_TICKETS.map((tkt) => (
-                        <div key={tkt.id} className="px-5 py-4">
-                          <div className="flex items-center justify-between text-xs text-slate-500">
-                            <span className="font-mono font-medium text-slate-900">{tkt.id}</span>
-                            <span>{tkt.priority} Priority</span>
-                          </div>
-                          <p className="mt-1.5 text-sm font-medium text-slate-900">{tkt.subject}</p>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {tkt.requesterName} · {tkt.organisationName} · {tkt.status}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </SectionCard>
-                </div>
-              </div>
+              <AccessSecurityWorkspace
+                scopeMode="global"
+                authCtx={{ supabaseEnabled, accessToken }}
+                actor={{
+                  name: user?.fullName ?? 'Super Admin',
+                  email: user?.email ?? 'admin@mavadatech.co.ke',
+                  role: user?.role ?? 'super_admin',
+                }}
+                canManagePermissions={true}
+                canAuthoriseCommands={true}
+                onNotify={notify}
+              />
             )}
 
             {activeTab === 'config' && (

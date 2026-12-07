@@ -13,9 +13,11 @@ import {
 } from 'lucide-react';
 import { BrandMark } from '../../components/common/BrandMark';
 import { DemoBanner } from '../../components/common/DemoBanner';
+import { DeviceManagementWorkspace } from '../../components/devices/DeviceManagementWorkspace';
 import { PropertyHierarchyView } from '../../components/management/PropertyHierarchyView';
 import { StaffManagementView } from '../../components/management/StaffManagementView';
 import { TenantsManagementView } from '../../components/management/TenantsManagementView';
+import { AccessSecurityWorkspace } from '../../components/security/AccessSecurityWorkspace';
 import { MetricCard, SectionCard } from '../../components/ui/Card';
 import { FormField, SelectInput, TextInput } from '../../components/ui/FormControls';
 import { Modal } from '../../components/ui/Modal';
@@ -31,6 +33,7 @@ import {
   DEVICE_TYPE_LABELS,
 } from '../../data/demoData';
 import { demoPropertyStore, fetchPropertyWorkspace } from '../../services/propertyService';
+import { demoTenantStore } from '../../services/tenantService';
 import {
   AuditLogEntry,
   PropertyWorkspaceData,
@@ -38,15 +41,23 @@ import {
   VisitorPass,
 } from '../../types/portal';
 
-type ManagementTab = 'dashboard' | 'hierarchy' | 'tenants' | 'devices' | 'visitors' | 'team';
+type ManagementTab =
+  | 'dashboard'
+  | 'hierarchy'
+  | 'tenants'
+  | 'devices'
+  | 'security'
+  | 'visitors'
+  | 'team';
 
 const NAV_ITEMS: { id: ManagementTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'dashboard', label: 'Estate Dashboard', icon: LayoutDashboard },
   { id: 'hierarchy', label: 'Property Hierarchy', icon: Layers },
   { id: 'tenants', label: 'Tenants & Leases', icon: Users },
   { id: 'devices', label: 'SmartLocks', icon: Cpu },
+  { id: 'security', label: 'Access & Security', icon: ShieldCheck },
   { id: 'visitors', label: 'Visitors & History', icon: History },
-  { id: 'team', label: 'Org, Staff & Audit', icon: ShieldCheck },
+  { id: 'team', label: 'Org, Staff & Audit', icon: Building2 },
 ];
 
 export const ManagementDashboardPage: React.FC = () => {
@@ -487,48 +498,59 @@ export const ManagementDashboardPage: React.FC = () => {
             )}
 
             {activeTab === 'devices' && (
-              <SectionCard
-                title="Assigned SmartLocks & Gate Controllers (Simulated)"
-                description="Estate gates require obstruction sensor clearance and safety interlock checks."
-                noPadding
-              >
-                <div className="divide-y divide-slate-100">
-                  {orgDevices.map((dev) => (
-                    <div
-                      key={dev.id}
-                      className="flex flex-col justify-between gap-2 px-5 py-4 sm:flex-row sm:items-center"
-                    >
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                          <span className="font-mono font-semibold text-slate-900">{dev.id}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-semibold text-blue-700">{dev.simulationTag}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{DEVICE_TYPE_LABELS[dev.deviceType]}</span>
-                        </div>
-                        <p className="mt-1 text-sm font-medium text-slate-900">
-                          {dev.accessPointName}
-                        </p>
-                        <p className="text-xs text-slate-500">{dev.locationLabel}</p>
-                      </div>
-                      <div className="text-xs text-slate-600 sm:text-right">
-                        <p className="font-medium text-slate-800">
-                          {dev.physicalState === 'interlock_hold'
-                            ? 'Interlock Hold (Gate Safety)'
-                            : 'Locked (Simulated)'}
-                        </p>
-                        <p className="tabular-nums text-slate-500">{dev.lastCommunication}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </SectionCard>
+              <DeviceManagementWorkspace
+                scopeMode="organisation"
+                organisationId={selectedOrgId}
+                authCtx={authCtx}
+                canManageDevices={
+                  user?.role === 'org_owner' ||
+                  user?.role === 'estate_manager' ||
+                  user?.role === 'maintenance_technician' ||
+                  user?.role === 'super_admin'
+                }
+                canSimulateEvents={
+                  user?.role === 'org_owner' ||
+                  user?.role === 'estate_manager' ||
+                  user?.role === 'security_officer' ||
+                  user?.role === 'maintenance_technician' ||
+                  user?.role === 'super_admin'
+                }
+                onNotify={notify}
+              />
+            )}
+
+            {activeTab === 'security' && (
+              <AccessSecurityWorkspace
+                scopeMode="organisation"
+                organisationId={selectedOrgId}
+                authCtx={authCtx}
+                actor={{
+                  name: user?.fullName ?? 'Estate Manager',
+                  email: user?.email ?? 'estate@kilimaniridge.co.ke',
+                  role: user?.role ?? 'estate_manager',
+                }}
+                canManagePermissions={
+                  hasPermission('security:manage') ||
+                  user?.role === 'org_owner' ||
+                  user?.role === 'estate_manager' ||
+                  user?.role === 'property_manager' ||
+                  user?.role === 'security_officer'
+                }
+                canAuthoriseCommands={
+                  user?.role === 'org_owner' ||
+                  user?.role === 'estate_manager' ||
+                  user?.role === 'security_officer' ||
+                  user?.role === 'super_admin'
+                }
+                onNotify={notify}
+              />
             )}
 
             {activeTab === 'visitors' && (
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <SectionCard
-                  title="Active Visitor Passes (Demo)"
+                  title={`Visitor Invitations (${workspace.organisation.name})`}
+                  description="Active, expired, and revoked resident/staff passes"
                   noPadding
                   action={
                     <button
@@ -536,12 +558,83 @@ export const ManagementDashboardPage: React.FC = () => {
                       onClick={() => setVisitorModalOpen(true)}
                       className="text-xs font-medium text-blue-700 hover:text-blue-800 cursor-pointer"
                     >
-                      + New Demo Pass
+                      + New Gate Pass
                     </button>
                   }
                 >
                   <div className="divide-y divide-slate-100">
-                    {visitorPasses.map((vp) => (
+                    {demoTenantStore
+                      .getOrganisationVisitorsAndEvents(selectedOrgId)
+                      .invitations.map((inv) => (
+                        <div key={inv.id} className="px-5 py-4 space-y-2">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-mono font-semibold text-slate-900">
+                              PIN: {inv.pinCode} (Simulated)
+                            </span>
+                            <span
+                              className={`font-semibold capitalize ${
+                                inv.status === 'active'
+                                  ? 'text-emerald-700'
+                                  : inv.status === 'revoked'
+                                  ? 'text-red-700'
+                                  : 'text-slate-500'
+                              }`}
+                            >
+                              {inv.status}
+                            </span>
+                          </div>
+                          <p className="text-sm font-medium text-slate-900">
+                            {inv.visitorName} · {inv.visitorPhone}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {inv.accessPointLabel} · {inv.validFrom.replace('T', ' ')} →{' '}
+                            {inv.validUntil.replace('T', ' ')}
+                          </p>
+                          <div className="flex items-center gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const res = demoTenantStore.simulateVisitorAccess(
+                                  inv.id,
+                                  inv.permittedAccessPointIds[0],
+                                  undefined,
+                                  undefined,
+                                  true
+                                );
+                                notify({
+                                  tone: res.allowed ? 'success' : 'warning',
+                                  title: res.allowed
+                                    ? 'Gate Check-In Simulated'
+                                    : 'Gate Entry Blocked',
+                                  message: `${inv.visitorName}: ${res.outcome}`,
+                                });
+                                void refreshWorkspace();
+                              }}
+                              className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                            >
+                              Simulate Gate Event
+                            </button>
+                            {inv.status === 'active' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  demoTenantStore.revokeInvitationAsManager(inv.id, selectedOrgId);
+                                  notify({
+                                    tone: 'info',
+                                    title: 'Invitation Revoked',
+                                    message: inv.visitorName,
+                                  });
+                                  void refreshWorkspace();
+                                }}
+                                className="rounded-md border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                              >
+                                Revoke
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    {visitorPasses.slice(2).map((vp) => (
                       <div key={vp.id} className="px-5 py-4">
                         <div className="flex items-center justify-between text-xs text-slate-500">
                           <span className="font-mono font-medium text-slate-900">{vp.id}</span>
@@ -558,9 +651,25 @@ export const ManagementDashboardPage: React.FC = () => {
                   </div>
                 </SectionCard>
 
-                <SectionCard title="Access Event History (Demo)" noPadding>
+                <SectionCard title="Access Event History (Simulated)" noPadding>
                   <div className="divide-y divide-slate-100">
-                    {DEMO_ACCESS_HISTORY.map((evt) => (
+                    {demoTenantStore
+                      .getOrganisationVisitorsAndEvents(selectedOrgId)
+                      .events.map((evt) => (
+                        <div key={evt.id} className="px-5 py-4">
+                          <div className="flex items-center justify-between text-xs text-slate-500">
+                            <span className="font-medium text-slate-800">
+                              {evt.actorName} ({evt.actorType})
+                            </span>
+                            <span className="font-mono tabular-nums">{evt.occurredAt}</span>
+                          </div>
+                          <p className="mt-1 text-sm text-slate-700">{evt.accessPointName}</p>
+                          <p className="mt-0.5 text-xs text-slate-500">
+                            {evt.outcome} · {evt.method}
+                          </p>
+                        </div>
+                      ))}
+                    {DEMO_ACCESS_HISTORY.slice(0, 1).map((evt) => (
                       <div key={evt.id} className="px-5 py-4">
                         <div className="flex items-center justify-between text-xs text-slate-500">
                           <span className="font-medium text-slate-800">{evt.actorName}</span>

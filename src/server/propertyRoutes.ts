@@ -73,6 +73,7 @@ const accessPointSchema = z.object({
     'estate_gate',
     'pedestrian_gate',
     'shared_entrance',
+    'common_area',
   ]),
   requiresSafetyInterlock: z.boolean().default(false),
 });

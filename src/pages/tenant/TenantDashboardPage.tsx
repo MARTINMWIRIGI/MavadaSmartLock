@@ -1,62 +1,109 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Battery,
+  Bell,
+  CheckCheck,
   CheckCircle2,
   Clock,
   History,
   Home,
   KeyRound,
+  LayoutDashboard,
   Lock,
   LogOut,
-  ShieldAlert,
   UserCheck,
-  Users,
+  Wifi,
   Wrench,
 } from 'lucide-react';
 import { BrandMark } from '../../components/common/BrandMark';
 import { DemoBanner } from '../../components/common/DemoBanner';
 import { PWAInstallButton } from '../../components/pwa/PWAInstallButton';
-import { SectionCard } from '../../components/ui/Card';
-import { FormField, TextAreaInput, TextInput } from '../../components/ui/FormControls';
+import { TenantProfileAndHouseholdView } from '../../components/tenant/TenantProfileAndHouseholdView';
+import { TenantSupportRequestsView } from '../../components/tenant/TenantSupportRequestsView';
+import { VisitorManagementView } from '../../components/tenant/VisitorManagementView';
+import { MetricCard, SectionCard } from '../../components/ui/Card';
 import { Modal } from '../../components/ui/Modal';
+import { InlineNotice } from '../../components/ui/ToastContainer';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
+import { DEVICE_TYPE_LABELS } from '../../data/demoData';
 import {
-  DEMO_ACCESS_HISTORY,
-  DEMO_DEVICES,
-  DEMO_UNITS,
-  DEMO_VISITOR_PASSES,
-  DEVICE_TYPE_LABELS,
-} from '../../data/demoData';
-import { LockCommandPhase, SmartLockDevice, VisitorPass } from '../../types/portal';
+  demoTenantStore,
+  fetchTenantWorkspace,
+  markAllTenantNotificationsRead,
+  markTenantNotificationRead,
+} from '../../services/tenantService';
+import type {
+  LockCommandPhase,
+  SmartLockDevice,
+  TenantWorkspaceData,
+} from '../../types/portal';
 
-type TenantTab = 'locks' | 'visitors' | 'history' | 'unit';
+type TenantTab = 'overview' | 'locks' | 'visitors' | 'history' | 'requests' | 'unit';
 
 export const TenantDashboardPage: React.FC = () => {
-  const { user, signOut } = useAuth();
+  const { user, accessToken, supabaseEnabled, signOut } = useAuth();
   const { notify } = useNotification();
-  const [activeTab, setActiveTab] = useState<TenantTab>('locks');
+
+  const authCtx = useMemo(
+    () => ({ supabaseEnabled, accessToken }),
+    [supabaseEnabled, accessToken]
+  );
+
+  const [activeTab, setActiveTab] = useState<TenantTab>('overview');
+  const [workspace, setWorkspace] = useState<TenantWorkspaceData>(() =>
+    demoTenantStore.getWorkspace(undefined, user?.email)
+  );
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const [commandPhases, setCommandPhases] = useState<Record<string, LockCommandPhase>>({});
-  const [visitors, setVisitors] = useState<VisitorPass[]>(DEMO_VISITOR_PASSES);
-  const [newVisitorName, setNewVisitorName] = useState('');
-  const [supportModalOpen, setSupportModalOpen] = useState(false);
-  const [supportSubject, setSupportSubject] = useState('');
-  const [supportDetails, setSupportDetails] = useState('');
+  const [historyFilter, setHistoryFilter] = useState<'all' | 'Tenant' | 'Visitor'>('all');
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
-  const unit = useMemo(
-    () => DEMO_UNITS.find((u) => u.id === (user?.unitId ?? 'unit-b402')) ?? DEMO_UNITS[0],
-    [user?.unitId]
+  const refreshWorkspace = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const data = await fetchTenantWorkspace(authCtx, user?.email);
+      setWorkspace(data);
+    } catch (err) {
+      setLoadError(
+        err instanceof Error ? err.message : 'Unable to load your resident workspace.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [authCtx, user?.email]);
+
+  useEffect(() => {
+    void refreshWorkspace();
+  }, [refreshWorkspace]);
+
+  const unreadNotifications = useMemo(
+    () => workspace.notifications.filter((n) => !n.isRead).length,
+    [workspace.notifications]
   );
 
-  const assignedLocks = useMemo(
-    () =>
-      DEMO_DEVICES.filter((d) =>
-        ['MVD-SIM-1042', 'MVD-SIM-1048', 'MVD-SIM-1053'].includes(d.id)
-      ),
-    []
+  const activeVisitorCount = useMemo(
+    () => workspace.visitorInvitations.filter((v) => v.status === 'active').length,
+    [workspace.visitorInvitations]
   );
+
+  const filteredHistory = useMemo(() => {
+    if (historyFilter === 'all') return workspace.accessHistory;
+    return workspace.accessHistory.filter((evt) => evt.actorType === historyFilter);
+  }, [workspace.accessHistory, historyFilter]);
 
   const handleSimulatedUnlock = (device: SmartLockDevice) => {
+    if (workspace.profile.accessStatus !== 'active') {
+      notify({
+        tone: 'alert',
+        title: 'Resident Access Suspended',
+        message: 'Contact estate management to restore lock access.',
+      });
+      return;
+    }
     const current = commandPhases[device.id] ?? 'idle';
     if (current === 'submitted' || current === 'accepted') return;
 
@@ -64,80 +111,69 @@ export const TenantDashboardPage: React.FC = () => {
 
     setTimeout(() => {
       setCommandPhases((prev) => ({ ...prev, [device.id]: 'accepted' }));
-    }, 500);
+    }, 450);
 
     setTimeout(() => {
       setCommandPhases((prev) => ({ ...prev, [device.id]: 'physically_verified' }));
+      if (!supabaseEnabled) {
+        demoTenantStore.recordResidentSimulatedUnlock(device, undefined, user?.email);
+        void refreshWorkspace();
+      }
       notify({
         tone: 'success',
         title: `${device.accessPointName} (Simulated)`,
         message: 'Simulated physical verification complete. No real hardware actuated.',
       });
-    }, 1250);
+    }, 1150);
   };
 
   const handleResetLock = (deviceId: string) => {
     setCommandPhases((prev) => ({ ...prev, [deviceId]: 'idle' }));
   };
 
-  const handleCreateDemoVisitor = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = newVisitorName.trim();
-    if (!trimmed) return;
-    const pin = String(Math.floor(100000 + Math.random() * 900000));
-    const nextPass: VisitorPass = {
-      id: `VP-${Math.floor(310 + Math.random() * 600)}`,
-      visitorName: trimmed,
-      phoneMasked: '+254 7** *** 000',
-      unitCode: unit.unitCode,
-      accessScope: 'Pedestrian Gate + Block B Lobby',
-      validFrom: 'Today 09:00',
-      validUntil: 'Today 20:00',
-      pinCodeDemo: pin,
-      status: 'Scheduled (Demo)',
-    };
-    setVisitors((prev) => [nextPass, ...prev]);
-    setNewVisitorName('');
-    notify({
-      tone: 'success',
-      title: 'Visitor Pass Created (Demo)',
-      message: `${trimmed} · Demo PIN ${pin}`,
-    });
+  const handleMarkRead = async (id: string) => {
+    try {
+      await markTenantNotificationRead(authCtx, id, user?.email);
+      await refreshWorkspace();
+    } catch {
+      // ignore transient click error
+    }
   };
 
-  const handleSubmitDemoSupport = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!supportSubject.trim()) return;
-    setSupportModalOpen(false);
-    notify({
-      tone: 'info',
-      title: 'Maintenance Request Logged (Demo)',
-      message: `Stage 1 preview noted "${supportSubject.trim()}". Persistence connects in Stage 2.`,
-    });
-    setSupportSubject('');
-    setSupportDetails('');
+  const handleMarkAllRead = async () => {
+    try {
+      await markAllTenantNotificationsRead(authCtx, user?.email);
+      await refreshWorkspace();
+      notify({ tone: 'info', title: 'All notifications marked as read' });
+    } catch {
+      // ignore
+    }
   };
+
+  const tenantAccessActive = workspace.profile.accessStatus === 'active';
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col pb-20 md:pb-6">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col pb-20 md:pb-8">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md px-4 py-2.5 sm:px-6">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <BrandMark />
 
-          <div className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+          <nav aria-label="Tenant portal sections" className="hidden md:flex items-center gap-5 text-sm font-medium text-slate-600">
             {(
               [
+                ['overview', 'Dashboard'],
                 ['locks', 'My Locks'],
                 ['visitors', 'Visitors'],
-                ['history', 'Access History'],
-                ['unit', 'Unit & Support'],
+                ['history', 'History'],
+                ['requests', 'Support'],
+                ['unit', 'Unit & Profile'],
               ] as const
             ).map(([tabId, label]) => (
               <button
                 key={tabId}
                 type="button"
                 onClick={() => setActiveTab(tabId)}
-                className={`py-1 transition-colors cursor-pointer whitespace-nowrap ${
+                className={`py-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                   activeTab === tabId
                     ? 'text-blue-700 font-semibold border-b-2 border-blue-700'
                     : 'hover:text-slate-900'
@@ -146,13 +182,26 @@ export const TenantDashboardPage: React.FC = () => {
                 {label}
               </button>
             ))}
-          </div>
+          </nav>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setNotificationsOpen(true)}
+              aria-label={`Notifications (${unreadNotifications} unread)`}
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              <Bell className="h-4 w-4" aria-hidden="true" />
+              {unreadNotifications > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-blue-700 px-1 text-[10px] font-semibold text-white tabular-nums">
+                  {unreadNotifications}
+                </span>
+              )}
+            </button>
             <PWAInstallButton variant="subtle" />
             <button
               type="button"
-              onClick={signOut}
+              onClick={() => void signOut()}
               aria-label="Sign out"
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
@@ -167,180 +216,173 @@ export const TenantDashboardPage: React.FC = () => {
 
       <main className="flex-1 px-4 py-5 sm:px-6">
         <div className="mx-auto max-w-6xl space-y-6">
+          {loadError && (
+            <InlineNotice tone="alert" title="Tenant Workspace Error" message={loadError} />
+          )}
+
+          {loading && (
+            <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
+              Loading resident access data...
+            </div>
+          )}
+
+          {/* Resident Hero Banner */}
           <section className="rounded-2xl border border-slate-200 bg-[#0A192F] p-5 text-white sm:p-6">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div>
                 <p className="text-xs font-medium text-blue-300">
-                  {user?.organisationName ?? 'Kilimani Ridge Holdings (Demo)'}
+                  {workspace.organisation.name} · {workspace.estate?.name ?? 'Residence'}
                 </p>
                 <h1 className="mt-1 font-display text-xl font-semibold sm:text-2xl">
-                  {unit.unitCode} · {user?.fullName}
+                  {workspace.unit?.unitCode ?? 'Assigned Unit'} · {workspace.profile.fullName}
                 </h1>
                 <p className="mt-1 text-xs text-slate-300 tabular-nums">
-                  Lease: {unit.leaseStart} to {unit.leaseEnd} · {unit.householdMembers} household
-                  members
+                  {workspace.building?.name ?? 'Building'} · {workspace.floor?.label ?? 'Floor'} ·
+                  Lease{' '}
+                  {workspace.profile.leaseStart && workspace.profile.leaseEnd
+                    ? `${workspace.profile.leaseStart} → ${workspace.profile.leaseEnd}`
+                    : 'Active'}
                 </p>
               </div>
-              <div className="text-xs text-slate-300 sm:text-right">
-                <p className="font-medium text-white">Simulated Access Mode</p>
-                <p>Hardware verification required before unlock confirmation</p>
+              <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end">
+                <span
+                  className={`text-xs font-semibold capitalize ${
+                    tenantAccessActive ? 'text-emerald-300' : 'text-amber-300'
+                  }`}
+                >
+                  Access Status: {workspace.profile.accessStatus}
+                </span>
+                <span className="text-xs text-slate-300">
+                  Simulated Hardware Verification Active
+                </span>
               </div>
             </div>
           </section>
 
-          {activeTab === 'locks' && (
-            <section
-              aria-label="Assigned smart locks"
-              className="grid grid-cols-1 gap-4 lg:grid-cols-3"
-            >
-              {assignedLocks.map((device) => {
-                const phase = commandPhases[device.id] ?? 'idle';
-                const isVerified = phase === 'physically_verified';
-                const isPending = phase === 'submitted' || phase === 'accepted';
+          {activeTab === 'overview' && (
+            <div className="space-y-6">
+              <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+                <MetricCard
+                  label="Assigned Locks"
+                  value={workspace.assignedDevices.length || workspace.accessPoints.length}
+                  detail="Simulated status ready"
+                  tone="accent"
+                />
+                <MetricCard
+                  label="Active Visitor Passes"
+                  value={activeVisitorCount}
+                  detail={`${workspace.visitorInvitations.length} total invitations`}
+                />
+                <MetricCard
+                  label="Household Members"
+                  value={workspace.householdMembers.length}
+                  detail={workspace.unit?.unitCode ?? 'Resident unit'}
+                />
+                <MetricCard
+                  label="Unread Alerts"
+                  value={unreadNotifications}
+                  detail={`${workspace.requests.length} open/logged tickets`}
+                />
+              </section>
 
-                return (
-                  <article
-                    key={device.id}
-                    className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5"
+              {/* Mobile-First Quick Actions */}
+              <SectionCard title="Quick Resident Actions">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('locks')}
+                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-blue-700 px-3 py-3 text-xs font-medium text-white hover:bg-blue-800 cursor-pointer"
                   >
-                    <div>
-                      <div className="flex items-center justify-between text-xs text-slate-500">
-                        <span className="font-mono font-semibold text-slate-900">{device.id}</span>
-                        <span className="font-semibold text-blue-700">{device.simulationTag}</span>
-                      </div>
+                    <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>My SmartLocks</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('visitors')}
+                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#0A192F] px-3 py-3 text-xs font-medium text-white hover:bg-[#112442] cursor-pointer"
+                  >
+                    <UserCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Invite Visitor</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('requests')}
+                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-3 text-xs font-medium text-slate-800 hover:bg-slate-50 cursor-pointer"
+                  >
+                    <Wrench className="h-4 w-4 shrink-0 text-blue-700" aria-hidden="true" />
+                    <span>Maintenance &amp; Support</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNotificationsOpen(true)}
+                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-3 text-xs font-medium text-slate-800 hover:bg-slate-50 cursor-pointer"
+                  >
+                    <Bell className="h-4 w-4 shrink-0 text-blue-700" aria-hidden="true" />
+                    <span>Notifications ({unreadNotifications})</span>
+                  </button>
+                </div>
+              </SectionCard>
 
-                      <h2 className="mt-2 font-display text-lg font-semibold text-slate-900">
-                        {device.accessPointName}
-                      </h2>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        {DEVICE_TYPE_LABELS[device.deviceType]} · {device.locationLabel}
-                      </p>
-
-                      <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-3 text-xs text-slate-600">
-                        <span>Connectivity: Online (Simulated)</span>
-                        {device.batteryPercent !== null && (
-                          <span className="inline-flex items-center gap-1 tabular-nums">
-                            <Battery className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                            {device.batteryPercent}%
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="mt-4 rounded-xl bg-slate-50 p-3.5 text-xs">
-                        <p className="font-medium text-slate-700">Lock Verification State</p>
-                        <div className="mt-1.5 flex items-center gap-2">
-                          {phase === 'idle' && (
-                            <>
-                              <Lock className="h-4 w-4 text-slate-600" aria-hidden="true" />
-                              <span className="font-medium text-slate-800">
-                                Locked (Ready for simulated test)
-                              </span>
-                            </>
-                          )}
-                          {phase === 'submitted' && (
-                            <>
-                              <Clock className="h-4 w-4 text-amber-600" aria-hidden="true" />
-                              <span className="font-medium text-amber-800">
-                                1/3 Command Submitted — Awaiting gateway...
-                              </span>
-                            </>
-                          )}
-                          {phase === 'accepted' && (
-                            <>
-                              <Clock className="h-4 w-4 text-blue-700" aria-hidden="true" />
-                              <span className="font-medium text-blue-800">
-                                2/3 Command Accepted — Awaiting physical sensor...
-                              </span>
-                            </>
-                          )}
-                          {phase === 'physically_verified' && (
-                            <>
-                              <CheckCircle2 className="h-4 w-4 text-green-700" aria-hidden="true" />
-                              <span className="font-semibold text-green-800">
-                                3/3 Physically Verified Unlock (Simulated)
-                              </span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mt-5">
-                      {isVerified ? (
-                        <button
-                          type="button"
-                          onClick={() => handleResetLock(device.id)}
-                          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-medium text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer"
-                        >
-                          <Lock className="h-4 w-4" aria-hidden="true" />
-                          <span>Return to Locked State</span>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={isPending}
-                          onClick={() => handleSimulatedUnlock(device)}
-                          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-slate-300 disabled:text-slate-600 transition-colors cursor-pointer"
-                        >
-                          <KeyRound className="h-4 w-4" aria-hidden="true" />
-                          <span>
-                            {isPending ? 'Verifying Physical Lock...' : 'Simulate Unlock Command'}
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </section>
-          )}
-
-          {activeTab === 'visitors' && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="lg:col-span-5">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <SectionCard
-                  title="Create Temporary Visitor Pass (Demo)"
-                  description="Generates a Stage 1 demonstration visitor PIN scoped to your unit."
-                >
-                  <form onSubmit={handleCreateDemoVisitor} className="space-y-4">
-                    <FormField id="visitor-name" label="Visitor Full Name">
-                      <TextInput
-                        id="visitor-name"
-                        value={newVisitorName}
-                        onChange={(e) => setNewVisitorName(e.target.value)}
-                        placeholder="e.g. Grace Njeri"
-                      />
-                    </FormField>
+                  title="Recent Notifications"
+                  noPadding
+                  action={
                     <button
-                      type="submit"
-                      className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#0A192F] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#112442] cursor-pointer"
+                      type="button"
+                      onClick={() => setNotificationsOpen(true)}
+                      className="text-xs font-medium text-blue-700 hover:text-blue-800 cursor-pointer"
                     >
-                      Generate Demo Pass
+                      View All
                     </button>
-                  </form>
-                </SectionCard>
-              </div>
-
-              <div className="lg:col-span-7">
-                <SectionCard title="Your Visitor Invitations (Demo)" noPadding>
+                  }
+                >
                   <div className="divide-y divide-slate-100">
-                    {visitors.map((vp) => (
-                      <div
-                        key={vp.id}
-                        className="flex flex-col justify-between gap-2 px-5 py-4 sm:flex-row sm:items-center"
-                      >
-                        <div>
-                          <p className="font-medium text-slate-900">{vp.visitorName}</p>
-                          <p className="text-xs text-slate-500">
-                            {vp.accessScope} · {vp.validFrom} – {vp.validUntil}
-                          </p>
+                    {workspace.notifications.slice(0, 3).map((notif) => (
+                      <div key={notif.id} className="px-5 py-3.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span
+                            className={`font-semibold ${
+                              notif.isRead ? 'text-slate-700' : 'text-blue-700'
+                            }`}
+                          >
+                            {notif.title}
+                          </span>
+                          <span className="font-mono text-slate-400 tabular-nums">
+                            {notif.createdAt.slice(0, 16)}
+                          </span>
                         </div>
-                        <div className="text-xs sm:text-right">
-                          <p className="font-mono font-semibold text-slate-900 tabular-nums">
-                            PIN: {vp.pinCodeDemo}
-                          </p>
-                          <p className="text-slate-500">{vp.status}</p>
+                        <p className="mt-1 text-xs text-slate-600">{notif.message}</p>
+                      </div>
+                    ))}
+                  </div>
+                </SectionCard>
+
+                <SectionCard
+                  title="Recent Access Events (Simulated)"
+                  noPadding
+                  action={
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('history')}
+                      className="text-xs font-medium text-blue-700 hover:text-blue-800 cursor-pointer"
+                    >
+                      Full History
+                    </button>
+                  }
+                >
+                  <div className="divide-y divide-slate-100">
+                    {workspace.accessHistory.slice(0, 3).map((evt) => (
+                      <div key={evt.id} className="px-5 py-3.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-medium text-slate-900">{evt.accessPointName}</span>
+                          <span className="font-mono text-slate-400 tabular-nums">
+                            {evt.occurredAt.slice(0, 16).replace('T', ' ')}
+                          </span>
                         </div>
+                        <p className="mt-1 text-xs text-slate-600">
+                          {evt.actorName} ({evt.actorType}) · {evt.outcome}
+                        </p>
                       </div>
                     ))}
                   </div>
@@ -349,87 +391,274 @@ export const TenantDashboardPage: React.FC = () => {
             </div>
           )}
 
-          {activeTab === 'history' && (
-            <SectionCard title="Recent Unit & Gate Access History (Demo)" noPadding>
-              <div className="divide-y divide-slate-100">
-                {DEMO_ACCESS_HISTORY.map((evt) => (
-                  <div
-                    key={evt.id}
-                    className="flex flex-col justify-between gap-1 px-5 py-4 sm:flex-row sm:items-center"
-                  >
-                    <div>
-                      <p className="text-sm font-medium text-slate-900">{evt.accessPointName}</p>
-                      <p className="text-xs text-slate-500">
-                        {evt.actorName} · {evt.method}
-                      </p>
-                    </div>
-                    <div className="text-xs sm:text-right">
-                      <p className="font-medium text-slate-800">{evt.outcome}</p>
-                      <p className="font-mono tabular-nums text-slate-500">{evt.timestamp}</p>
-                    </div>
+          {activeTab === 'locks' && (
+            <div className="space-y-4">
+              {workspace.assignedDevices.length === 0 ? (
+                <SectionCard
+                  title="Permitted Access Points"
+                  description="Simulated SmartLock hardware telemetry appears once hardware profiles are paired."
+                >
+                  <div className="space-y-2 text-xs text-slate-600">
+                    {workspace.accessPoints.map((ap) => (
+                      <div
+                        key={ap.id}
+                        className="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-3"
+                      >
+                        <span className="font-medium text-slate-900">{ap.name}</span>
+                        <span>{DEVICE_TYPE_LABELS[ap.deviceType]}</span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                </SectionCard>
+              ) : (
+                <section
+                  aria-label="Assigned smart locks"
+                  className="grid grid-cols-1 gap-4 lg:grid-cols-3"
+                >
+                  {workspace.assignedDevices.map((device) => {
+                    const phase = commandPhases[device.id] ?? 'idle';
+                    const isVerified = phase === 'physically_verified';
+                    const isPending = phase === 'submitted' || phase === 'accepted';
+
+                    return (
+                      <article
+                        key={device.id}
+                        className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between text-xs text-slate-500">
+                            <span className="font-mono font-semibold text-slate-900">
+                              {device.id}
+                            </span>
+                            <span className="font-semibold text-blue-700">
+                              {device.simulationTag}
+                            </span>
+                          </div>
+
+                          <h2 className="mt-2 font-display text-lg font-semibold text-slate-900">
+                            {device.accessPointName}
+                          </h2>
+                          <p className="mt-0.5 text-xs text-slate-500">
+                            {DEVICE_TYPE_LABELS[device.deviceType]} · {device.locationLabel}
+                          </p>
+
+                          <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                            <span className="inline-flex items-center gap-1">
+                              <Wifi className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                              {device.connectivity === 'online_simulated'
+                                ? 'Online (Simulated)'
+                                : device.connectivity === 'degraded_simulated'
+                                ? 'Degraded (Simulated)'
+                                : 'Offline (Simulated)'}
+                            </span>
+                            {device.batteryPercent !== null ? (
+                              <span className="inline-flex items-center gap-1 tabular-nums">
+                                <Battery className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                                {device.batteryPercent}%
+                              </span>
+                            ) : (
+                              <span>Mains Powered</span>
+                            )}
+                          </div>
+
+                          <p className="mt-1.5 text-[11px] text-slate-400">
+                            {device.transportMode} · Last seen {device.lastCommunication}
+                          </p>
+
+                          <div className="mt-4 rounded-xl bg-slate-50 p-3.5 text-xs">
+                            <p className="font-medium text-slate-700">Lock Verification State</p>
+                            <div className="mt-1.5 flex items-center gap-2">
+                              {phase === 'idle' && (
+                                <>
+                                  <Lock className="h-4 w-4 text-slate-600" aria-hidden="true" />
+                                  <span className="font-medium text-slate-800">
+                                    Locked (Ready for simulated test)
+                                  </span>
+                                </>
+                              )}
+                              {phase === 'submitted' && (
+                                <>
+                                  <Clock className="h-4 w-4 text-amber-600" aria-hidden="true" />
+                                  <span className="font-medium text-amber-800">
+                                    1/3 Sent to Transport — Lock NOT yet physically confirmed
+                                  </span>
+                                </>
+                              )}
+                              {phase === 'accepted' && (
+                                <>
+                                  <Clock className="h-4 w-4 text-blue-700" aria-hidden="true" />
+                                  <span className="font-medium text-blue-800">
+                                    2/3 Acknowledged — Still NOT physically verified unlocked
+                                  </span>
+                                </>
+                              )}
+                              {phase === 'physically_verified' && (
+                                <>
+                                  <CheckCircle2
+                                    className="h-4 w-4 text-emerald-700"
+                                    aria-hidden="true"
+                                  />
+                                  <span className="font-semibold text-emerald-800">
+                                    3/3 Physically Confirmed Unlock (Simulated)
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="mt-5">
+                          {isVerified ? (
+                            <button
+                              type="button"
+                              onClick={() => handleResetLock(device.id)}
+                              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-medium text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer"
+                            >
+                              <Lock className="h-4 w-4" aria-hidden="true" />
+                              <span>Return to Locked State</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={isPending || !tenantAccessActive}
+                              onClick={() => handleSimulatedUnlock(device)}
+                              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-slate-300 disabled:text-slate-600 transition-colors cursor-pointer"
+                            >
+                              <KeyRound className="h-4 w-4" aria-hidden="true" />
+                              <span>
+                                {isPending
+                                  ? 'Verifying Physical Lock...'
+                                  : 'Simulate Unlock Command'}
+                              </span>
+                            </button>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </section>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'visitors' && (
+            <VisitorManagementView
+              invitations={workspace.visitorInvitations}
+              accessEvents={workspace.accessHistory}
+              accessPoints={workspace.accessPoints}
+              estate={workspace.estate}
+              unit={workspace.unit}
+              userEmail={user?.email}
+              tenantAccessActive={tenantAccessActive}
+              authCtx={authCtx}
+              onRefresh={refreshWorkspace}
+              onNotify={notify}
+            />
+          )}
+
+          {activeTab === 'history' && (
+            <SectionCard
+              title="Unit & Gate Access History (Simulated)"
+              description={`Strictly scoped to ${workspace.unit?.unitCode ?? 'your residence'}`}
+              noPadding
+              action={
+                <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+                  {(['all', 'Tenant', 'Visitor'] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setHistoryFilter(mode)}
+                      className={`rounded-md px-3 py-1 text-xs font-medium cursor-pointer ${
+                        historyFilter === mode
+                          ? 'bg-white text-slate-900 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {mode === 'all' ? 'All Events' : `${mode}s`}
+                    </button>
+                  ))}
+                </div>
+              }
+            >
+              {filteredHistory.length === 0 ? (
+                <p className="px-5 py-8 text-center text-xs text-slate-500">
+                  No access events match this filter.
+                </p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {filteredHistory.map((evt) => (
+                    <div
+                      key={evt.id}
+                      className="flex flex-col justify-between gap-1 px-5 py-4 sm:flex-row sm:items-center"
+                    >
+                      <div>
+                        <p className="text-sm font-medium text-slate-900">{evt.accessPointName}</p>
+                        <p className="text-xs text-slate-500">
+                          {evt.actorName} ({evt.actorType}) · {evt.method}
+                        </p>
+                      </div>
+                      <div className="text-xs sm:text-right">
+                        <p
+                          className={`font-medium ${
+                            evt.outcome.toLowerCase().includes('denied')
+                              ? 'text-red-700'
+                              : 'text-slate-800'
+                          }`}
+                        >
+                          {evt.outcome}
+                        </p>
+                        <p className="font-mono tabular-nums text-slate-500">
+                          {evt.occurredAt.slice(0, 19).replace('T', ' ')}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </SectionCard>
           )}
 
-          {activeTab === 'unit' && (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <SectionCard title="Household & Lease Info (Demo)">
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2.5 text-sm text-slate-700">
-                    <Users className="h-5 w-5 text-blue-700" aria-hidden="true" />
-                    <span>
-                      Unit {unit.unitCode} · {unit.unitType}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 tabular-nums">
-                    Lease Period: {unit.leaseStart} to {unit.leaseEnd}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    Registered Household Members: {unit.householdMembers} (Primary: {user?.fullName})
-                  </p>
-                </div>
-              </SectionCard>
+          {activeTab === 'requests' && (
+            <TenantSupportRequestsView
+              requests={workspace.requests}
+              unit={workspace.unit}
+              userEmail={user?.email}
+              authCtx={authCtx}
+              onRefresh={refreshWorkspace}
+              onNotify={notify}
+            />
+          )}
 
-              <SectionCard title="Maintenance & Support">
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2.5 text-sm text-slate-700">
-                    <Wrench className="h-5 w-5 text-blue-700" aria-hidden="true" />
-                    <span>Estate Support Desk (Stage 1 Demo)</span>
-                  </div>
-                  <p className="text-xs leading-relaxed text-slate-600">
-                    Log a demonstration maintenance or lock hardware support request for your unit.
-                  </p>
-                  <div className="flex items-center gap-2 text-xs text-slate-500">
-                    <ShieldAlert className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                    <span>Emergency Gatehouse Line: Configured per estate in Stage 2</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSupportModalOpen(true)}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 cursor-pointer"
-                  >
-                    Log Demo Support Request
-                  </button>
-                </div>
-              </SectionCard>
-            </div>
+          {activeTab === 'unit' && (
+            <TenantProfileAndHouseholdView
+              profile={workspace.profile}
+              organisation={workspace.organisation}
+              estate={workspace.estate}
+              building={workspace.building}
+              floor={workspace.floor}
+              unit={workspace.unit}
+              householdMembers={workspace.householdMembers}
+              authCtx={authCtx}
+              onRefresh={refreshWorkspace}
+              onNotify={notify}
+            />
           )}
         </div>
       </main>
 
+      {/* Mobile Bottom App Navigation */}
       <nav
         aria-label="Mobile tenant navigation"
         className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md pb-safe md:hidden"
       >
-        <div className="grid h-16 grid-cols-4 items-center">
+        <div className="grid h-16 grid-cols-5 items-center">
           {(
             [
+              { id: 'overview', label: 'Home', icon: LayoutDashboard },
               { id: 'locks', label: 'Locks', icon: KeyRound },
               { id: 'visitors', label: 'Visitors', icon: UserCheck },
-              { id: 'history', label: 'History', icon: History },
-              { id: 'unit', label: 'My Unit', icon: Home },
+              { id: 'requests', label: 'Support', icon: Wrench },
+              { id: 'unit', label: 'Profile', icon: Home },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
@@ -451,46 +680,69 @@ export const TenantDashboardPage: React.FC = () => {
         </div>
       </nav>
 
+      {/* Tenant Notifications Modal */}
       <Modal
-        open={supportModalOpen}
-        onClose={() => setSupportModalOpen(false)}
-        title="Log Maintenance Request (Demo)"
-        subtitle={`Unit ${unit.unitCode}`}
-      >
-        <form onSubmit={handleSubmitDemoSupport} className="space-y-4">
-          <FormField id="support-subject" label="Issue Summary">
-            <TextInput
-              id="support-subject"
-              value={supportSubject}
-              onChange={(e) => setSupportSubject(e.target.value)}
-              placeholder="e.g. Keypad backlight check"
-            />
-          </FormField>
-          <FormField id="support-details" label="Details (Optional)">
-            <TextAreaInput
-              id="support-details"
-              rows={3}
-              value={supportDetails}
-              onChange={(e) => setSupportDetails(e.target.value)}
-              placeholder="Describe the issue for estate management..."
-            />
-          </FormField>
-          <div className="flex justify-end gap-3 pt-2">
+        open={notificationsOpen}
+        onClose={() => setNotificationsOpen(false)}
+        title="Resident Notifications"
+        subtitle={`${unreadNotifications} unread alerts for ${workspace.unit?.unitCode ?? 'your unit'}`}
+        footer={
+          <div className="flex w-full items-center justify-between gap-2">
             <button
               type="button"
-              onClick={() => setSupportModalOpen(false)}
-              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+              onClick={() => void handleMarkAllRead()}
+              disabled={unreadNotifications === 0}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
             >
-              Cancel
+              <CheckCheck className="h-4 w-4" aria-hidden="true" />
+              <span>Mark All Read</span>
             </button>
             <button
-              type="submit"
-              className="min-h-[44px] rounded-xl bg-blue-700 px-4 py-2 text-xs font-medium text-white hover:bg-blue-800 cursor-pointer"
+              type="button"
+              onClick={() => setNotificationsOpen(false)}
+              className="min-h-[40px] rounded-lg bg-[#0A192F] px-4 py-2 text-xs font-medium text-white cursor-pointer"
             >
-              Submit Demo Request
+              Done
             </button>
           </div>
-        </form>
+        }
+      >
+        {workspace.notifications.length === 0 ? (
+          <p className="py-6 text-center text-xs text-slate-500">No notifications yet.</p>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {workspace.notifications.map((notif) => (
+              <div
+                key={notif.id}
+                className={`py-3.5 first:pt-1 last:pb-1 ${notif.isRead ? 'opacity-75' : ''}`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold text-slate-900">
+                      {notif.title}{' '}
+                      {!notif.isRead && (
+                        <span className="ml-1 text-[11px] font-medium text-blue-700">· Unread</span>
+                      )}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-600">{notif.message}</p>
+                    <p className="mt-1 font-mono text-[11px] tabular-nums text-slate-400">
+                      {notif.createdAt.slice(0, 19).replace('T', ' ')}
+                    </p>
+                  </div>
+                  {!notif.isRead && (
+                    <button
+                      type="button"
+                      onClick={() => void handleMarkRead(notif.id)}
+                      className="shrink-0 text-xs font-medium text-blue-700 hover:text-blue-800 cursor-pointer"
+                    >
+                      Mark read
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </Modal>
     </div>
   );

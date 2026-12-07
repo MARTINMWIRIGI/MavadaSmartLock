@@ -10,6 +10,9 @@ import type { AppRole } from './src/types/portal.ts';
 import { requireSupabaseAuth, writeAuditLog } from './src/server/authMiddleware.ts';
 import type { AuthedRequest } from './src/server/authMiddleware.ts';
 import { createPropertyRouter } from './src/server/propertyRoutes.ts';
+import { createTenantRouter } from './src/server/tenantRoutes.ts';
+import { createDeviceRouter } from './src/server/deviceRoutes.ts';
+import { createAccessSecurityRouter } from './src/server/accessSecurityRoutes.ts';
 import {
   ALL_ROLES,
   ORG_STAFF_AND_TENANT_ROLES,
@@ -94,6 +97,15 @@ export function createApiRouter() {
 
   // Mount Stage 3 Property & Estate Management Routes
   router.use('/property', createPropertyRouter());
+
+  // Mount Stage 4 Tenant Portal & Visitor Management Routes
+  router.use('/tenant', createTenantRouter());
+
+  // Mount Stage 5 SmartLock Device Management & Simulator Routes
+  router.use('/devices', createDeviceRouter());
+
+  // Mount Stage 6 Access Management, Security Incidents & Signed Remote Command Routes
+  router.use('/access', createAccessSecurityRouter());
 
   // Public Tenant Self-Registration (NEVER permits Super Admin or staff elevation)
   router.post('/auth/register-tenant', rateLimit(10, 60_000), async (req, res) => {

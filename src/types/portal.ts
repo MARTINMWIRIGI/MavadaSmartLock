@@ -177,7 +177,8 @@ export type DeviceType =
   | 'office_door'
   | 'estate_gate'
   | 'pedestrian_gate'
-  | 'shared_entrance';
+  | 'shared_entrance'
+  | 'common_area';
 
 export type OccupancyStatus = 'vacant' | 'occupied' | 'reserved' | 'maintenance';
 export type TenantAccessStatus = 'active' | 'suspended' | 'revoked';
@@ -185,6 +186,34 @@ export type InvitationStatus = 'pending' | 'accepted' | 'revoked' | 'expired';
 
 export type ConnectivityStatus = 'online_simulated' | 'offline_simulated' | 'degraded_simulated';
 export type LockPhysicalState = 'locked' | 'unlocked' | 'interlock_hold';
+export type DoorSensorState = 'closed' | 'open' | 'unknown';
+export type DeviceMaintenanceStatus =
+  | 'operational'
+  | 'maintenance_required'
+  | 'under_maintenance'
+  | 'faulty'
+  | 'retired';
+export type CommissioningStatus = 'pending_install' | 'commissioned' | 'decommissioned';
+
+export type SimulatedDeviceEventType =
+  | 'online'
+  | 'offline'
+  | 'low_battery'
+  | 'door_opened'
+  | 'door_closed'
+  | 'access_granted'
+  | 'access_denied'
+  | 'tamper_alert'
+  | 'device_fault';
+
+export type DeviceEventType =
+  | SimulatedDeviceEventType
+  | 'device_registered'
+  | 'device_assigned'
+  | 'device_replaced'
+  | 'firmware_updated'
+  | 'maintenance_updated';
+
 export type LockCommandPhase =
   | 'idle'
   | 'submitted'
@@ -326,24 +355,62 @@ export interface PropertyWorkspaceData {
 export interface SmartLockDevice {
   id: string;
   serialNumber: string;
-  accessPointId: string;
+  accessPointId: string | null;
   accessPointName: string;
   organisationId: string;
+  estateId?: string | null;
   estateName: string;
   locationLabel: string;
   deviceType: DeviceType;
+  modelName?: string;
   connectivity: ConnectivityStatus;
-  transportMode: '4G LTE eSIM (Planned)' | 'Wi-Fi Bridge (Simulated)' | 'Gate Controller (Simulated)';
+  transportMode:
+    | '4G LTE eSIM (Planned — Simulated)'
+    | '4G LTE eSIM (Planned)'
+    | 'Wi-Fi Bridge (Simulated)'
+    | 'Gate Controller (Simulated)';
+  supportsBattery?: boolean;
   batteryPercent: number | null;
   firmwareVersion: string;
   installedAt: string;
+  installerName?: string;
+  installationNotes?: string;
   lastCommunication: string;
   physicalState: LockPhysicalState;
+  doorSensorState?: DoorSensorState;
+  maintenanceStatus?: DeviceMaintenanceStatus;
+  commissioningStatus?: CommissioningStatus;
+  replacedByDeviceId?: string | null;
   supportsBiometricLocalOnly: boolean;
   hasDoorSensor: boolean;
   hasTamperSensor: boolean;
+  supportsSafetyInterlock?: boolean;
   isSimulated: true;
   simulationTag: 'SIMULATED';
+}
+
+export interface DeviceEventRecord {
+  id: string;
+  organisationId: string;
+  deviceId: string;
+  deviceCode: string;
+  accessPointId?: string | null;
+  accessPointName?: string;
+  eventType: DeviceEventType;
+  severity: 'info' | 'warning' | 'critical';
+  summary: string;
+  protocolAdapter: string;
+  isSimulated: true;
+  simulationLabel: 'SIMULATED';
+  occurredAt: string;
+}
+
+export interface DeviceWorkspaceData {
+  devices: SmartLockDevice[];
+  events: DeviceEventRecord[];
+  accessPoints: AccessPoint[];
+  estates: Estate[];
+  organisations: Organisation[];
 }
 
 export interface AccessHistoryRecord {
@@ -398,3 +465,294 @@ export interface SupportTicket {
   status: 'Open' | 'In Review';
   createdAt: string;
 }
+
+export type VisitorInvitationStatus = 'active' | 'expired' | 'revoked';
+
+export interface VisitorInvitationRecord {
+  id: string;
+  organisationId: string;
+  estateId: string;
+  unitId: string;
+  tenantProfileId: string;
+  visitorName: string;
+  visitorPhone: string;
+  visitorEmail?: string;
+  permittedAccessPointIds: string[];
+  accessPointLabel: string;
+  pinCode: string;
+  validFrom: string;
+  validUntil: string;
+  status: VisitorInvitationStatus;
+  notes?: string;
+  revokedAt?: string | null;
+  createdAt: string;
+}
+
+export interface VisitorAccessEvent {
+  id: string;
+  organisationId: string;
+  unitId: string;
+  tenantProfileId?: string | null;
+  invitationId?: string | null;
+  accessPointId?: string | null;
+  accessPointName: string;
+  actorName: string;
+  actorType: 'Tenant' | 'Visitor' | 'Estate Staff' | 'Simulator';
+  outcome: string;
+  method: string;
+  isSimulated: true;
+  occurredAt: string;
+}
+
+export interface TenantRequestRecord {
+  id: string;
+  organisationId: string;
+  unitId: string;
+  tenantProfileId: string;
+  requestType: 'maintenance' | 'support';
+  category: string;
+  subject: string;
+  details: string;
+  priority: 'normal' | 'urgent';
+  status: 'open' | 'in_review' | 'resolved';
+  createdAt: string;
+}
+
+export interface TenantNotificationRecord {
+  id: string;
+  organisationId: string;
+  tenantProfileId: string;
+  title: string;
+  message: string;
+  category: 'visitor' | 'access' | 'maintenance' | 'support' | 'lease' | 'system';
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface TenantWorkspaceData {
+  profile: TenantProfile;
+  organisation: {
+    id: string;
+    name: string;
+    primaryContact: string;
+    primaryContactEmail?: string;
+  };
+  estate: Estate | null;
+  building: BuildingBlock | null;
+  floor: FloorLevel | null;
+  unit: PropertyUnit | null;
+  accessPoints: AccessPoint[];
+  assignedDevices: SmartLockDevice[];
+  householdMembers: HouseholdMember[];
+  visitorInvitations: VisitorInvitationRecord[];
+  accessHistory: VisitorAccessEvent[];
+  requests: TenantRequestRecord[];
+  notifications: TenantNotificationRecord[];
+}
+
+// ============================================================================
+// STAGE 6: SOFTWARE ACCESS MANAGEMENT, SECURITY FOUNDATION & SIGNED COMMANDS
+// ============================================================================
+
+export type AccessSubjectType = 'tenant' | 'staff' | 'visitor';
+export type AccessPermissionScope = 'unit' | 'access_point' | 'device' | 'estate';
+export type AccessPermissionLevel =
+  | 'entry'
+  | 'schedule_limited'
+  | 'supervisory'
+  | 'emergency_override';
+export type PermissionRecordStatus = 'active' | 'suspended' | 'revoked' | 'expired';
+
+export interface AccessPermissionRule {
+  id: string;
+  organisationId: string;
+  subjectType: AccessSubjectType;
+  subjectRef: string;
+  subjectName: string;
+  subjectRole: string;
+  scopeType: AccessPermissionScope;
+  scopeId: string;
+  scopeLabel: string;
+  permissionLevel: AccessPermissionLevel;
+  scheduleSummary: string;
+  status: PermissionRecordStatus;
+  grantedBy: string;
+  reason?: string;
+  validFrom?: string | null;
+  validUntil?: string | null;
+  createdAt: string;
+}
+
+export interface UserDeviceAssignment {
+  id: string;
+  organisationId: string;
+  subjectType: AccessSubjectType;
+  subjectRef: string;
+  subjectName: string;
+  subjectRole: string;
+  deviceId: string;
+  accessPointId?: string | null;
+  accessPointName: string;
+  status: 'active' | 'suspended' | 'revoked';
+  assignedBy: string;
+  validUntil?: string | null;
+  createdAt: string;
+}
+
+export interface PermissionChangeRecord {
+  id: string;
+  organisationId: string;
+  targetType:
+    | 'access_permission'
+    | 'device_assignment'
+    | 'tenant_access_status'
+    | 'staff_permission'
+    | 'visitor_permission';
+  targetId: string;
+  subjectName: string;
+  actorEmail: string;
+  actorRole: string;
+  action: string;
+  previousState: Record<string, unknown>;
+  newState: Record<string, unknown>;
+  reason?: string;
+  createdAt: string;
+}
+
+export type AccessEventCategory =
+  | 'access_granted'
+  | 'access_denied'
+  | 'failed_access'
+  | 'tamper_alert'
+  | 'remote_command'
+  | 'emergency_access';
+
+export type AccessEventOutcome =
+  | 'granted'
+  | 'denied'
+  | 'failed'
+  | 'blocked_interlock'
+  | 'expired'
+  | 'tamper_detected';
+
+export interface UnifiedAccessEvent {
+  id: string;
+  organisationId: string;
+  estateId?: string | null;
+  unitId?: string | null;
+  accessPointId?: string | null;
+  accessPointName: string;
+  deviceId: string;
+  actorName: string;
+  actorType: 'Tenant' | 'Staff' | 'Visitor' | 'Emergency' | 'Simulator';
+  eventCategory: AccessEventCategory;
+  outcome: AccessEventOutcome;
+  method: string;
+  failureReason?: string;
+  isSimulated: true;
+  simulationLabel: 'SIMULATED';
+  occurredAt: string;
+}
+
+export type IncidentType =
+  | 'tamper_alert'
+  | 'failed_access_burst'
+  | 'interlock_fault'
+  | 'offline_device'
+  | 'replay_attempt'
+  | 'emergency_override';
+
+export interface SecurityIncidentRecord {
+  id: string;
+  organisationId: string;
+  estateName: string;
+  deviceId: string;
+  accessEventId?: string | null;
+  incidentType: IncidentType;
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  title: string;
+  summary: string;
+  status: 'open' | 'investigating' | 'resolved';
+  assignedTo?: string;
+  resolutionNotes?: string;
+  isSimulated: true;
+  createdAt: string;
+}
+
+export type EmergencyRequestStatus =
+  | 'requested'
+  | 'authorised'
+  | 'denied'
+  | 'active'
+  | 'expired'
+  | 'revoked';
+
+export interface EmergencyAccessRequestRecord {
+  id: string;
+  organisationId: string;
+  estateName: string;
+  accessPointId?: string | null;
+  accessPointName: string;
+  deviceId: string;
+  requestedByName: string;
+  requestedByRole: string;
+  incidentReference?: string;
+  justification: string;
+  status: EmergencyRequestStatus;
+  authorisedByName?: string | null;
+  authorisedAt?: string | null;
+  expiresAt?: string | null;
+  isSimulated: true;
+  createdAt: string;
+}
+
+export type RemoteCommandLifecycleState =
+  | 'requested'
+  | 'authorised'
+  | 'sent'
+  | 'acknowledged'
+  | 'physically_confirmed'
+  | 'failed'
+  | 'expired';
+
+export interface RemoteAccessCommandRecord {
+  id: string;
+  organisationId: string;
+  deviceId: string;
+  deviceSerial: string;
+  deviceKeyId: string;
+  accessPointName: string;
+  actorName: string;
+  actorRole: string;
+  commandAction: 'unlock' | 'lock' | 'emergency_unlock' | 'status_probe';
+  lifecycleState: RemoteCommandLifecycleState;
+  nonce: string;
+  signatureAlgorithm: string;
+  commandSignature: string;
+  issuedAt: string;
+  expiresAt: string;
+  acknowledgedAt?: string | null;
+  physicallyConfirmedAt?: string | null;
+  failureReason?: string | null;
+  isSimulated: true;
+  simulationLabel: 'SIMULATED';
+}
+
+export interface AccessSecurityWorkspaceData {
+  permissions: AccessPermissionRule[];
+  deviceAssignments: UserDeviceAssignment[];
+  permissionHistory: PermissionChangeRecord[];
+  accessEvents: UnifiedAccessEvent[];
+  incidents: SecurityIncidentRecord[];
+  emergencyRequests: EmergencyAccessRequestRecord[];
+  remoteCommands: RemoteAccessCommandRecord[];
+  auditLogs: AuditLogEntry[];
+  devices: SmartLockDevice[];
+  tenants: TenantProfile[];
+  staffMembers: StaffMember[];
+  visitorInvitations: VisitorInvitationRecord[];
+  accessPoints: AccessPoint[];
+  organisations: Organisation[];
+}
+
+
