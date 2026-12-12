@@ -88,7 +88,7 @@ export const ManagementDashboardPage: React.FC = () => {
   const [visitorModalOpen, setVisitorModalOpen] = useState(false);
   const [visitorName, setVisitorName] = useState('');
   const [visitorUnit, setVisitorUnit] = useState('Unit B');
-  const [visitorScope, setVisitorScope] = useState('Pedestrian Gate + Block B Lobby');
+  const [visitorScope, setVisitorScope] = useState('Main House Door');
   const [formError, setFormError] = useState<string | null>(null);
 
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(DEMO_AUDIT_LOGS);
@@ -807,9 +807,9 @@ export const ManagementDashboardPage: React.FC = () => {
               value={visitorScope}
               onChange={(e) => setVisitorScope(e.target.value)}
             >
-              <option value="Pedestrian Gate + Block B Lobby">Pedestrian Gate + Block B Lobby</option>
-              <option value="Pedestrian Gate Only">Pedestrian Gate Only</option>
-              <option value="Main Gatehouse Check-In">Main Gatehouse Check-In</option>
+              <option value="Main House Door">Main House Door</option>
+              <option value="Main House Door + Guest Bedroom">Main House Door + Guest Bedroom</option>
+              <option value="Main House Door + Kitchen Door">Main House Door + Kitchen Door</option>
             </SelectInput>
           </FormField>
 
