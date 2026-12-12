@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Allow: /tenant/login
+Allow: /management/login
+Allow: /admin/login
+Allow: /assets/
+Disallow: /api/
+
+Sitemap: /sitemap.xml

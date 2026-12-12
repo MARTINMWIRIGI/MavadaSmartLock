@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>/</loc>
+    <lastmod>2026-12-12</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>/assets/aistudio/Mavada_Smart_Lock_47905543.jpeg</image:loc>
+      <image:title>Mavada SmartLock — Smarter Access. Safer Properties. Simpler Living.</image:title>
+      <image:caption>Intelligent access control and property security management solution for modern homes, residential estates, and commercial properties.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>/tenant/login</loc>
+    <lastmod>2026-12-12</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>/assets/aistudio/Mavada_Smart_Lock_47905543.jpeg</image:loc>
+      <image:title>Mavada SmartLock Tenant Access Portal</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>/management/login</loc>
+    <lastmod>2026-12-12</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>/assets/aistudio/Mavada_Smart_Lock_47905543.jpeg</image:loc>
+      <image:title>Mavada SmartLock Landlord &amp; Estate Management Portal</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>/admin/login</loc>
+    <lastmod>2026-12-12</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>/assets/aistudio/Mavada_Smart_Lock_47905543.jpeg</image:loc>
+      <image:title>Mavada SmartLock Super Admin Console</image:title>
+    </image:image>
+  </url>
+</urlset>

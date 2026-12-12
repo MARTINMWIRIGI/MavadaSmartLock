@@ -193,6 +193,8 @@ export const LoginShell: React.FC<LoginShellProps> = ({
                 <img
                   src="/assets/aistudio/images__1__e2670960.jpeg"
                   alt="Mavada Technologies official featured logo"
+                  width={144}
+                  height={144}
                   referrerPolicy="no-referrer"
                   className="mx-auto h-36 w-36 object-contain"
                 />

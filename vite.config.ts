@@ -19,7 +19,10 @@ export default defineConfig(() => {
           'pwa-192x192.png',
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
+          'robots.txt',
+          'sitemap.xml',
           'assets/aistudio/images__1__e2670960.jpeg',
+          'assets/aistudio/Mavada_Smart_Lock_47905543.jpeg',
         ],
         manifest: {
           id: '/',
@@ -77,6 +80,31 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+        },
+      },
+      {
+        name: 'mavada-build-seo-absolute-urls',
+        apply: 'build',
+        transformIndexHtml(html) {
+          const rawOrigin =
+            process.env.APP_URL ||
+            (process.env.VERCEL_PROJECT_PRODUCTION_URL
+              ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+              : process.env.VERCEL_URL
+              ? `https://${process.env.VERCEL_URL}`
+              : '');
+          if (!rawOrigin) {
+            return html;
+          }
+          const origin = rawOrigin.replace(/\/+$/, '');
+          return html
+            .replace(/content="\/assets\//g, `content="${origin}/assets/`)
+            .replace(
+              /href="\/assets\/aistudio\/Mavada_Smart_Lock_47905543\.jpeg"/g,
+              `href="${origin}/assets/aistudio/Mavada_Smart_Lock_47905543.jpeg"`
+            )
+            .replace(/<meta property="og:url" content="\/" \/>/g, `<meta property="og:url" content="${origin}/" />`)
+            .replace(/<\/title>/i, `</title>\n    <link rel="canonical" href="${origin}/" />`);
         },
       },
     ],

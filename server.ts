@@ -21,6 +21,12 @@ import {
   canPublicSignupAssignRole,
 } from './src/server/rbac.ts';
 import { getSupabaseAdmin, isServerSupabaseConfigured } from './src/server/supabaseAdmin.ts';
+import {
+  generateRobotsTxt,
+  generateSitemapXml,
+  injectSeoIntoHtml,
+  resolveRequestOrigin,
+} from './src/server/seoHtml.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -475,14 +481,29 @@ async function startServer() {
 
   app.use('/api', createApiRouter());
 
+  app.get('/robots.txt', (req, res) => {
+    const origin = resolveRequestOrigin(req);
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(generateRobotsTxt(origin));
+  });
+
+  app.get('/sitemap.xml', (req, res) => {
+    const origin = resolveRequestOrigin(req);
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(generateSitemapXml(origin));
+  });
+
   const isProd = process.env.NODE_ENV === 'production';
   const distDir = path.resolve(__dirname, 'dist');
+  const rootHtmlPath = path.resolve(__dirname, 'index.html');
 
   if (!isProd || !fs.existsSync(distDir)) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true, hmr: false, ws: false, allowedHosts: true },
-      appType: 'spa',
+      appType: 'custom',
       plugins: [
         {
           name: 'mavada-disable-hmr-ws-client',
@@ -499,10 +520,34 @@ async function startServer() {
       ],
     });
     app.use(vite.middlewares);
+
+    app.get('*', async (req, res, next) => {
+      if (
+        req.path.startsWith('/api/') ||
+        req.path.startsWith('/@') ||
+        req.path.startsWith('/src/') ||
+        req.path.startsWith('/node_modules/') ||
+        /\.[a-zA-Z0-9]+$/.test(req.path)
+      ) {
+        return next();
+      }
+      try {
+        const template = fs.readFileSync(rootHtmlPath, 'utf-8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, template);
+        const html = injectSeoIntoHtml(transformed, req.path, resolveRequestOrigin(req));
+        res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        next(err);
+      }
+    });
   } else {
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+    app.use(express.static(distDir, { index: false }));
+    app.get('*', (req, res) => {
+      const distHtmlPath = path.join(distDir, 'index.html');
+      const template = fs.readFileSync(distHtmlPath, 'utf-8');
+      const html = injectSeoIntoHtml(template, req.path, resolveRequestOrigin(req));
+      res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).send(html);
     });
   }
 

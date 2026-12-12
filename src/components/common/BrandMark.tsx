@@ -25,6 +25,8 @@ export const BrandMark: React.FC<BrandMarkProps> = ({ tone = 'dark', size = 'md'
         <img
           src="/assets/aistudio/images__1__e2670960.jpeg"
           alt="Mavada Technologies official logo"
+          width={36}
+          height={36}
           referrerPolicy="no-referrer"
           className="h-full w-full object-contain"
         />
@@ -68,6 +70,8 @@ export const MavadaCorporateLogo: React.FC<MavadaCorporateLogoProps> = ({
         <img
           src="/assets/aistudio/images__1__e2670960.jpeg"
           alt="Mavada Technologies official corporate logo"
+          width={44}
+          height={44}
           referrerPolicy="no-referrer"
           className="h-11 w-11 shrink-0 rounded-md object-contain"
         />
@@ -88,6 +92,8 @@ export const MavadaCorporateLogo: React.FC<MavadaCorporateLogoProps> = ({
       <img
         src="/assets/aistudio/images__1__e2670960.jpeg"
         alt="Mavada Technologies official corporate logo"
+        width={40}
+        height={40}
         referrerPolicy="no-referrer"
         className="h-10 w-10 shrink-0 rounded-md bg-white object-contain p-0.5 ring-1 ring-slate-200"
       />

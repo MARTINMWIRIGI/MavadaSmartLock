@@ -18,6 +18,7 @@ import { BrandMark, MavadaCorporateLogo } from '../components/common/BrandMark';
 import { PortalCarousel } from '../components/gateway/PortalCarousel';
 import { MAVADA_EASE, PageTransition } from '../components/motion/MotionPrimitives';
 import { PWAInstallButton } from '../components/pwa/PWAInstallButton';
+import { PORTAL_FAQS } from '../lib/seo';
 
 export const PortalGatewayPage: React.FC = () => {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -155,9 +156,13 @@ export const PortalGatewayPage: React.FC = () => {
         )}
       </AnimatePresence>
 
+      <main id="main-content" className="flex-1 flex flex-col">
       <PageTransition className="flex-1">
         {/* Hero Section */}
-        <section className="relative overflow-hidden border-b border-[#C9E0FF] bg-gradient-to-b from-white via-[#F6FAFF] to-[#EAF3FF] mavada-arch-grid">
+        <section
+          aria-labelledby="hero-heading"
+          className="relative overflow-hidden border-b border-[#C9E0FF] bg-gradient-to-b from-white via-[#F6FAFF] to-[#EAF3FF] mavada-arch-grid"
+        >
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-18">
             <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12 lg:gap-12">
               <div className="flex flex-col justify-center lg:col-span-7">
@@ -166,6 +171,7 @@ export const PortalGatewayPage: React.FC = () => {
                 </div>
 
                 <h1
+                  id="hero-heading"
                   className="font-display text-3xl font-bold tracking-tight text-[#07102E] sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]"
                   style={{ textWrap: 'balance' }}
                 >
@@ -238,7 +244,9 @@ export const PortalGatewayPage: React.FC = () => {
                     <div className="w-full max-w-[260px] rounded-2xl border-2 border-[#19AEFD]/45 bg-white p-4 shadow-[0_18px_36px_-12px_rgba(25,174,253,0.4)]">
                       <img
                         src="/assets/aistudio/images__1__e2670960.jpeg"
-                        alt="Mavada Technologies featured logo"
+                        alt="Mavada Technologies official logo for Mavada SmartLock access control"
+                        width={160}
+                        height={160}
                         referrerPolicy="no-referrer"
                         className="mx-auto h-40 w-40 object-contain"
                       />
@@ -279,13 +287,16 @@ export const PortalGatewayPage: React.FC = () => {
         </section>
 
         {/* Interactive Light-Blue Portal Carousel Section */}
-        <section id="portals" className="py-14 sm:py-16">
+        <section id="portals" aria-labelledby="portals-heading" className="py-14 sm:py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <div className="mb-8 max-w-2xl">
               <p className="text-xs font-semibold tracking-wide text-[#0E148B]">
                 Dedicated Role-Based Portals
               </p>
-              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-[#07102E] sm:text-3xl">
+              <h2
+                id="portals-heading"
+                className="mt-2 font-display text-2xl font-bold tracking-tight text-[#07102E] sm:text-3xl"
+              >
                 Select Your Access Portal
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">
@@ -299,8 +310,24 @@ export const PortalGatewayPage: React.FC = () => {
         </section>
 
         {/* Platform Capabilities Overview in Blue Cards */}
-        <section id="platform" className="border-t border-[#C9E0FF] bg-white py-14">
+        <section
+          id="platform"
+          aria-labelledby="platform-heading"
+          className="border-t border-[#C9E0FF] bg-white py-14"
+        >
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="mb-8 max-w-2xl">
+              <p className="text-xs font-semibold tracking-wide text-[#0E148B]">
+                Smart Property Security Across Kenya &amp; East Africa
+              </p>
+              <h2
+                id="platform-heading"
+                className="mt-2 font-display text-2xl font-bold tracking-tight text-[#07102E]"
+              >
+                Built for Modern Homes, Estates &amp; Commercial Properties
+              </h2>
+            </div>
+
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
               <article className="rounded-2xl border border-[#C9E0FF] bg-gradient-to-br from-[#F7FBFF] to-[#EAF3FF] p-6 shadow-2xs">
                 <p className="font-mono text-xs font-bold text-[#0E148B]">01</p>
@@ -335,12 +362,51 @@ export const PortalGatewayPage: React.FC = () => {
             </div>
           </div>
         </section>
+
+        {/* Frequently Asked Questions matching Schema.org FAQPage */}
+        <section
+          id="faq"
+          aria-labelledby="faq-heading"
+          className="border-t border-[#C9E0FF] bg-[#F2F7FF] py-14"
+        >
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="mb-8 max-w-2xl">
+              <p className="text-xs font-semibold tracking-wide text-[#0E148B]">
+                Platform Questions
+              </p>
+              <h2
+                id="faq-heading"
+                className="mt-2 font-display text-2xl font-bold tracking-tight text-[#07102E]"
+              >
+                Frequently Asked Questions
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              {PORTAL_FAQS.map((item) => (
+                <article
+                  key={item.question}
+                  className="rounded-2xl border border-[#C9E0FF] bg-white p-6 shadow-2xs"
+                >
+                  <h3 className="font-display text-base font-bold text-[#07102E]">
+                    {item.question}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-700">{item.answer}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
       </PageTransition>
+      </main>
 
       <footer className="border-t border-[#C9E0FF] bg-white px-4 py-8 sm:px-6">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
           <MavadaCorporateLogo />
-          <div className="flex flex-wrap items-center gap-6 text-xs font-semibold text-[#0E148B]">
+          <nav
+            aria-label="Footer portal links"
+            className="flex flex-wrap items-center gap-6 text-xs font-semibold text-[#0E148B]"
+          >
             <Link to="/admin/login" className="hover:underline">
               Super Admin
             </Link>
@@ -350,7 +416,7 @@ export const PortalGatewayPage: React.FC = () => {
             <Link to="/tenant/login" className="hover:underline">
               Tenant Access
             </Link>
-          </div>
+          </nav>
           <p className="text-xs text-slate-500">
             Mavada SmartLock · By Mavada Technologies
           </p>

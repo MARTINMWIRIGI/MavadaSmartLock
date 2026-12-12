@@ -8,6 +8,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { SplashScreen } from './components/common/SplashScreen';
 import { OfflineIndicator } from './components/pwa/OfflineIndicator';
 import { PortalGuard } from './components/routing/PortalGuard';
+import { SeoHead } from './components/seo/SeoHead';
 import { ToastContainer } from './components/ui/ToastContainer';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
@@ -26,6 +27,7 @@ export default function App() {
       <NotificationProvider>
         <AuthProvider>
           <BrowserRouter>
+          <SeoHead />
           <Routes>
             <Route path="/" element={<PortalGatewayPage />} />
 

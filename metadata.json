@@ -1,6 +1,6 @@
 {
   "name": "Mavada SmartLock",
-  "description": "Smart property access management platform by Mavada Technologies for estate administrators, landlords, and tenants.",
+  "description": "Control smart locks, estate gates, visitor PINs, and resident access across Kenya & East Africa with Mavada SmartLock by Mavada Technologies.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
