@@ -180,11 +180,11 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
 
   return (
     <div className="space-y-5 lg:space-y-6">
-      {/* Featured Mavada Blue Property & Residence Card */}
-      <section className="rounded-2xl border border-[#19AEFD]/35 bg-gradient-to-br from-[#07102E] via-[#0B1B5E] to-[#0E148B] p-4 text-white shadow-lg mavada-navy-grid sm:p-5">
+      {/* Featured Mavada Logo Dark Blue Residence & Door Switcher Card */}
+      <section className="rounded-2xl border border-[#19AEFD]/40 bg-[#0E148B] p-4 text-white shadow-[0_16px_36px_-14px_rgba(14,20,139,0.55)] mavada-navy-grid sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="hidden h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 ring-1 ring-[#19AEFD]/50 shadow-sm sm:flex">
+            <div className="hidden h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 ring-1 ring-[#19AEFD]/60 shadow-sm sm:flex">
               <img
                 src="/assets/aistudio/images__1__e2670960.jpeg"
                 alt="Mavada Technologies logo"
@@ -193,11 +193,11 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
               />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#19AEFD]">{copy.home.propertyLabel}</p>
+              <p className="text-xs font-semibold text-[#5CD1FF]">{copy.home.propertyLabel}</p>
               <h1 className="mt-0.5 truncate font-display text-lg font-bold text-white sm:text-xl">
                 {estate?.name ?? 'Assigned Residence'}
               </h1>
-              <p className="mt-0.5 text-sm text-sky-100/85">
+              <p className="mt-0.5 text-sm text-sky-100">
                 <span className="font-semibold text-white">
                   {unit?.unitCode ?? 'Unit'}
                 </span>
@@ -211,11 +211,11 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
 
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
             {selectedDevice && (
-              <div className="inline-flex items-center gap-2 rounded-xl border border-white/18 bg-white/12 px-3 py-2 text-xs font-semibold text-white backdrop-blur-xs">
+              <div className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-xs">
                 {isLockOffline ? (
                   <WifiOff className="h-3.5 w-3.5 text-red-300 shrink-0" aria-hidden="true" />
                 ) : (
-                  <Wifi className="h-3.5 w-3.5 text-[#03B624] shrink-0" aria-hidden="true" />
+                  <Wifi className="h-3.5 w-3.5 text-[#31E352] shrink-0" aria-hidden="true" />
                 )}
                 <span>
                   {isLockOffline ? copy.home.statusOffline : copy.home.statusOnline}
@@ -227,8 +227,8 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
 
         {/* Door Switcher when resident has > 1 door */}
         {assignedDevices.length > 1 && (
-          <div className="mt-4 border-t border-white/15 pt-3.5">
-            <p className="mb-2 text-xs font-medium text-sky-200/85">{copy.home.switchDoor}</p>
+          <div className="mt-4 border-t border-white/20 pt-3.5">
+            <p className="mb-2 text-xs font-semibold text-sky-100">{copy.home.switchDoor}</p>
             <div className="flex flex-wrap gap-2">
               {assignedDevices.map((dev) => {
                 const active = dev.id === selectedDevice?.id;
@@ -240,7 +240,7 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
                     className={`min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                       active
                         ? 'bg-white text-[#0E148B] shadow-sm'
-                        : 'border border-white/20 bg-white/10 text-white hover:bg-white/18'
+                        : 'border border-white/25 bg-white/12 text-white hover:bg-white/22'
                     }`}
                   >
                     {dev.accessPointName}

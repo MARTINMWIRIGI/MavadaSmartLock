@@ -69,17 +69,21 @@
 
 /* Soft blue architectural grid background for hero and portal backdrops */
 .mavada-arch-grid {
+  background-color: #F4F9FF;
   background-image:
     linear-gradient(to right, rgba(14, 20, 139, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(25, 174, 253, 0.06) 1px, transparent 1px);
-  background-size: 40px 40px;
+    linear-gradient(to bottom, rgba(25, 174, 253, 0.06) 1px, transparent 1px),
+    linear-gradient(180deg, #FFFFFF 0%, #F6FAFF 55%, #EAF3FF 100%);
+  background-size: 40px 40px, 40px 40px, 100% 100%;
 }
 
 .mavada-navy-grid {
+  background-color: #0E148B;
   background-image:
-    linear-gradient(to right, rgba(25, 174, 253, 0.1) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(25, 174, 253, 0.1) 1px, transparent 1px);
-  background-size: 36px 36px;
+    linear-gradient(to right, rgba(25, 174, 253, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(25, 174, 253, 0.12) 1px, transparent 1px),
+    linear-gradient(135deg, #090F6D 0%, #0E148B 52%, #132795 100%);
+  background-size: 36px 36px, 36px 36px, 100% 100%;
 }
 
 @media (prefers-reduced-motion: reduce) {
