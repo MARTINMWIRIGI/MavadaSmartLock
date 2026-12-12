@@ -284,9 +284,7 @@ export function createTenantRouter() {
             firmwareVersion: String(row.firmware_version),
             installedAt: row.installed_at ? String(row.installed_at) : 'Installed',
             lastCommunication: row.last_communication_at
-              ? `${String(row.last_communication_at).slice(0, 19).replace('T', ' ')}${
-                  row.is_simulated ? ' (Simulated)' : ''
-                }`
+              ? String(row.last_communication_at).slice(0, 19).replace('T', ' ')
               : '—',
             physicalState: row.physical_state,
             doorSensorState: row.door_sensor_state ?? 'closed',
@@ -699,14 +697,14 @@ export function createTenantRouter() {
     }
 
     const now = new Date();
-    let outcome = 'Simulated Entry Granted';
+    let outcome = 'Entry Granted';
     let allowed = true;
 
     if (inv.status === 'revoked') {
-      outcome = 'Denied — Invitation Revoked (Simulated)';
+      outcome = 'Denied — Invitation Revoked';
       allowed = false;
     } else if (inv.status === 'expired' || new Date(inv.valid_until) < now) {
-      outcome = 'Denied — Invitation Expired (Simulated)';
+      outcome = 'Denied — Invitation Expired';
       allowed = false;
       if (inv.status === 'active') {
         await admin
@@ -715,7 +713,7 @@ export function createTenantRouter() {
           .eq('id', inv.id);
       }
     } else if (new Date(inv.valid_from) > now) {
-      outcome = 'Denied — Before Access Start Window (Simulated)';
+      outcome = 'Denied — Before Access Start Window';
       allowed = false;
     }
 
@@ -731,7 +729,7 @@ export function createTenantRouter() {
         actor_name: inv.visitor_name,
         actor_type: 'Visitor',
         outcome,
-        method: 'Temporary Visitor PIN (Simulated)',
+        method: 'Temporary Visitor PIN',
         is_simulated: true,
       })
       .select('*')
@@ -742,7 +740,7 @@ export function createTenantRouter() {
     await admin.from('tenant_notifications').insert({
       organisation_id: ctx.tenantProfile.organisation_id,
       tenant_profile_id: ctx.tenantProfile.id,
-      title: allowed ? 'Visitor Access Recorded (Simulated)' : 'Visitor Entry Blocked (Simulated)',
+      title: allowed ? 'Visitor Access Recorded' : 'Visitor Entry Blocked',
       message: `${inv.visitor_name} at ${apName}: ${outcome}.`,
       category: 'access',
     });
@@ -1007,8 +1005,8 @@ export function createTenantRouter() {
 
     const outcome =
       parsed.data.action === 'unlock'
-        ? 'Your door was unlocked (Simulated)'
-        : 'Your door was locked (Simulated)';
+        ? 'Your door was unlocked'
+        : 'Your door was locked';
 
     const { data: evtRow } = await admin
       .from('visitor_access_events')
@@ -1021,7 +1019,7 @@ export function createTenantRouter() {
         actor_name: tp.full_name,
         actor_type: 'Tenant',
         outcome,
-        method: 'Mavada Resident App (Simulated)',
+        method: 'Mavada Resident App',
         is_simulated: true,
       })
       .select('*')

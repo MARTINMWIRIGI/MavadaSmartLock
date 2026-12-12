@@ -70,14 +70,17 @@ const registerDeviceSchema = z.object({
   deviceCode: z.string().min(3).max(40),
   serialNumber: z.string().min(4).max(80),
   deviceType: z.enum(DEVICE_TYPES),
-  modelName: z.string().min(2).max(120).default('Mavada SL-Series (Simulated)'),
+  modelName: z.string().min(2).max(120).default('Mavada SL-Series'),
   transportMode: z
     .enum([
       '4G LTE eSIM (Planned — Simulated)',
+      '4G LTE eSIM (Planned)',
       'Wi-Fi Bridge (Simulated)',
+      'Wi-Fi Bridge',
       'Gate Controller (Simulated)',
+      'Gate Controller',
     ])
-    .default('Wi-Fi Bridge (Simulated)'),
+    .default('Wi-Fi Bridge'),
   supportsBattery: z.boolean().default(true),
   batteryPercent: z.number().int().min(0).max(100).nullable().optional(),
   firmwareVersion: z.string().min(2).max(40).default('SIM-FW-1.4.2'),
@@ -122,7 +125,7 @@ const simulateEventSchema = z.object({
 
 function formatTimestamp(ts?: string | null): string {
   if (!ts) return '—';
-  return String(ts).slice(0, 19).replace('T', ' ') + ' (Simulated)';
+  return String(ts).slice(0, 19).replace('T', ' ');
 }
 
 function mapDeviceRow(
@@ -380,7 +383,7 @@ export function createDeviceRouter() {
       access_point_id: data.access_point_id,
       event_type: 'device_registered',
       severity: 'info',
-      summary: `SIMULATED: Device ${data.device_code} (${data.serial_number}) registered.`,
+      summary: `Device ${data.device_code} (${data.serial_number}) registered.`,
       protocol_adapter: 'simulated-protocol-v1',
       is_simulated: true,
       simulation_label: 'SIMULATED',
@@ -453,7 +456,7 @@ export function createDeviceRouter() {
       access_point_id: existing.access_point_id,
       event_type: eventType,
       severity: data.maintenance_status === 'faulty' ? 'warning' : 'info',
-      summary: `SIMULATED: Updated ${data.device_code} (firmware ${data.firmware_version}, maintenance ${data.maintenance_status}).`,
+      summary: `Updated ${data.device_code} (firmware ${data.firmware_version}, maintenance ${data.maintenance_status}).`,
       protocol_adapter: 'simulated-protocol-v1',
       is_simulated: true,
       simulation_label: 'SIMULATED',
@@ -539,8 +542,8 @@ export function createDeviceRouter() {
       event_type: 'device_assigned',
       severity: 'info',
       summary: parsed.data.accessPointId
-        ? `SIMULATED: ${existing.device_code} assigned to access point ${parsed.data.accessPointId}.`
-        : `SIMULATED: ${existing.device_code} unassigned to organisation inventory.`,
+        ? `${existing.device_code} assigned to access point ${parsed.data.accessPointId}.`
+        : `${existing.device_code} unassigned to organisation inventory.`,
       protocol_adapter: 'simulated-protocol-v1',
       is_simulated: true,
       simulation_label: 'SIMULATED',
@@ -665,7 +668,7 @@ export function createDeviceRouter() {
       access_point_id: oldDevice.access_point_id,
       event_type: 'device_replaced',
       severity: 'info',
-      summary: `SIMULATED: ${String(replacementRow.device_code)} replaced retired unit ${String(oldDevice.device_code)}.`,
+      summary: `${String(replacementRow.device_code)} replaced retired unit ${String(oldDevice.device_code)}.`,
       protocol_adapter: 'simulated-protocol-v1',
       is_simulated: true,
       simulation_label: 'SIMULATED',

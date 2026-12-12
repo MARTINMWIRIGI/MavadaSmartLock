@@ -685,7 +685,7 @@ export const PropertyHierarchyView: React.FC<PropertyHierarchyViewProps> = ({
                                   </p>
                                 </div>
                                 <span className="font-mono text-[11px] text-slate-600">
-                                  {dev ? `${dev.id} (${dev.simulationTag})` : 'Unassigned'}
+                                  {dev ? dev.id : 'Unassigned'}
                                 </span>
                               </div>
                             );
@@ -891,7 +891,7 @@ export const PropertyHierarchyView: React.FC<PropertyHierarchyViewProps> = ({
                                                         → {ap.name} ·{' '}
                                                         <span className="font-mono text-slate-700">
                                                           {dev
-                                                            ? `${dev.id} (${dev.simulationTag})`
+                                                            ? dev.id
                                                             : DEVICE_TYPE_LABELS[ap.deviceType]}
                                                         </span>
                                                       </p>

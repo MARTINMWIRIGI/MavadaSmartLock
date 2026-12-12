@@ -272,6 +272,7 @@ export interface PropertyUnit {
   floorId: string;
   unitCode: string;
   unitType: 'Residential Apartment' | 'Commercial Office';
+  unitLayout?: string;
   occupancyStatus: OccupancyStatus;
   tenantName: string | null;
   leaseStart: string | null;
@@ -368,7 +369,9 @@ export interface SmartLockDevice {
     | '4G LTE eSIM (Planned — Simulated)'
     | '4G LTE eSIM (Planned)'
     | 'Wi-Fi Bridge (Simulated)'
-    | 'Gate Controller (Simulated)';
+    | 'Wi-Fi Bridge'
+    | 'Gate Controller (Simulated)'
+    | 'Gate Controller';
   supportsBattery?: boolean;
   batteryPercent: number | null;
   firmwareVersion: string;
@@ -420,7 +423,11 @@ export interface AccessHistoryRecord {
   actorType: 'Tenant' | 'Visitor' | 'Estate Staff' | 'Simulator';
   accessPointName: string;
   deviceId: string;
-  outcome: 'Physically Verified (Simulated)' | 'Blocked by Safety Interlock' | 'Command Rejected';
+  outcome:
+    | 'Physically Verified'
+    | 'Physically Verified (Simulated)'
+    | 'Blocked by Safety Interlock'
+    | 'Command Rejected';
   method: string;
 }
 

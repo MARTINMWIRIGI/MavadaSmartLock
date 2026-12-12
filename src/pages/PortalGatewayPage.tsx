@@ -1,71 +1,58 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRight,
   Building2,
   CheckCircle2,
+  Home,
+  KeyRound,
+  Layers,
   Lock,
+  Menu,
+  ShieldCheck,
   Smartphone,
+  X,
 } from 'lucide-react';
 import { BrandMark, MavadaCorporateLogo } from '../components/common/BrandMark';
 import { PortalCarousel } from '../components/gateway/PortalCarousel';
-import {
-  MAVADA_EASE,
-  PageTransition,
-  SmartLockArchitecturalGraphic,
-} from '../components/motion/MotionPrimitives';
+import { MAVADA_EASE, PageTransition } from '../components/motion/MotionPrimitives';
 import { PWAInstallButton } from '../components/pwa/PWAInstallButton';
 
 export const PortalGatewayPage: React.FC = () => {
-  return (
-    <div className="min-h-screen bg-[#F7F9FC] text-[#111113] flex flex-col">
-      <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
-          <Link to="/" className="whitespace-nowrap shrink-0">
-            <BrandMark />
-          </Link>
+  const [menuOpen, setMenuOpen] = useState(false);
 
-          <nav
-            aria-label="Portal navigation"
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600"
-          >
-            <a
-              href="#platform"
-              className="hover:text-[#0E148B] transition-colors whitespace-nowrap shrink-0"
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
+
+  return (
+    <div className="min-h-screen bg-[#F2F7FF] text-[#111113] flex flex-col">
+      <header className="sticky top-0 z-30 border-b border-[#C9E0FF] bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Open portal navigation menu"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] text-[#0E148B] transition-colors hover:bg-[#DCEBFF] cursor-pointer"
             >
-              Platform
-            </a>
-            <a
-              href="#portals"
-              className="hover:text-[#0E148B] transition-colors whitespace-nowrap shrink-0"
-            >
-              Portals
-            </a>
-            <Link
-              to="/admin/login"
-              className="hover:text-[#0E148B] transition-colors whitespace-nowrap shrink-0"
-            >
-              Super Admin
+              <Menu className="h-5 w-5" />
+            </button>
+            <Link to="/" className="whitespace-nowrap shrink-0">
+              <BrandMark />
             </Link>
-            <Link
-              to="/management/login"
-              className="hover:text-[#0E148B] transition-colors whitespace-nowrap shrink-0"
-            >
-              Management
-            </Link>
-            <Link
-              to="/tenant/login"
-              className="hover:text-[#0E148B] transition-colors whitespace-nowrap shrink-0"
-            >
-              Tenant App
-            </Link>
-          </nav>
+          </div>
 
           <div className="flex items-center gap-3 shrink-0">
             <Link
               to="/tenant/login"
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#07102E] px-4 py-2 text-sm font-medium text-white transition-all hover:bg-[#0C1A4B] whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#0E148B] px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-[#132795] whitespace-nowrap shrink-0 shadow-xs"
             >
               <span>Sign In</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -74,10 +61,116 @@ export const PortalGatewayPage: React.FC = () => {
         </div>
       </header>
 
+      {/* Slide-out Mavada Blue Hamburger Navigation Drawer */}
+      <AnimatePresence>
+        {menuOpen && (
+          <div className="fixed inset-0 z-50 flex">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              className="fixed inset-0 bg-[#050B21]/65 backdrop-blur-xs"
+              onClick={() => setMenuOpen(false)}
+            />
+            <motion.aside
+              aria-label="Mavada SmartLock Gateway Navigation"
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ duration: 0.24, ease: MAVADA_EASE }}
+              className="relative z-10 flex w-80 max-w-[86vw] flex-col bg-gradient-to-b from-[#07102E] via-[#0B1B5E] to-[#0E148B] text-white shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-white/12 px-5 py-4">
+                <div>
+                  <BrandMark tone="light" size="sm" />
+                  <p className="mt-1 text-[11px] font-semibold text-[#19AEFD]">
+                    Access Portal Gateway
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/8 text-white hover:bg-white/15 cursor-pointer"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <nav className="flex-1 space-y-2 overflow-y-auto px-3.5 py-5">
+                <a
+                  href="#portals"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex min-h-[46px] items-center gap-3 rounded-xl border border-white/10 bg-white/6 px-3.5 py-2.5 text-sm font-semibold text-white hover:bg-white/14"
+                >
+                  <Layers className="h-4 w-4 text-[#19AEFD]" aria-hidden="true" />
+                  <span>Select Portal</span>
+                </a>
+                <a
+                  href="#platform"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex min-h-[46px] items-center gap-3 rounded-xl border border-white/10 bg-white/6 px-3.5 py-2.5 text-sm font-semibold text-white hover:bg-white/14"
+                >
+                  <Home className="h-4 w-4 text-[#19AEFD]" aria-hidden="true" />
+                  <span>Platform Overview</span>
+                </a>
+
+                <div className="my-3 border-t border-white/12 pt-3 space-y-2">
+                  <p className="px-2 text-[11px] font-semibold text-[#19AEFD]">
+                    Role-Isolated Portals
+                  </p>
+                  <Link
+                    to="/admin/login"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex min-h-[48px] items-center justify-between rounded-xl border border-white/15 bg-white/8 px-3.5 py-2.5 text-sm font-semibold text-white hover:bg-white/16"
+                  >
+                    <span className="inline-flex items-center gap-3">
+                      <ShieldCheck className="h-4 w-4 text-[#19AEFD]" aria-hidden="true" />
+                      <span>Mavada Super Admin</span>
+                    </span>
+                    <ArrowRight className="h-4 w-4 text-[#19AEFD]" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    to="/management/login"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex min-h-[48px] items-center justify-between rounded-xl border border-white/15 bg-white/8 px-3.5 py-2.5 text-sm font-semibold text-white hover:bg-white/16"
+                  >
+                    <span className="inline-flex items-center gap-3">
+                      <Building2 className="h-4 w-4 text-[#19AEFD]" aria-hidden="true" />
+                      <span>Estate Management</span>
+                    </span>
+                    <ArrowRight className="h-4 w-4 text-[#19AEFD]" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    to="/tenant/login"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex min-h-[48px] items-center justify-between rounded-xl border border-[#19AEFD]/45 bg-[#19AEFD]/20 px-3.5 py-2.5 text-sm font-semibold text-white hover:bg-[#19AEFD]/30"
+                  >
+                    <span className="inline-flex items-center gap-3">
+                      <KeyRound className="h-4 w-4 text-[#03B624]" aria-hidden="true" />
+                      <span>Tenant Access Portal</span>
+                    </span>
+                    <ArrowRight className="h-4 w-4 text-[#19AEFD]" aria-hidden="true" />
+                  </Link>
+                </div>
+              </nav>
+
+              <div className="border-t border-white/12 p-4 space-y-3">
+                <PWAInstallButton variant="primary" />
+                <p className="text-center text-[10px] font-medium text-sky-200/80">
+                  Mavada SmartLock · By Mavada Technologies
+                </p>
+              </div>
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
+
       <PageTransition className="flex-1">
         {/* Hero Section */}
-        <section className="relative overflow-hidden border-b border-slate-200 bg-white mavada-arch-grid">
-          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
+        <section className="relative overflow-hidden border-b border-[#C9E0FF] bg-gradient-to-b from-white via-[#F6FAFF] to-[#EAF3FF] mavada-arch-grid">
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-18">
             <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12 lg:gap-12">
               <div className="flex flex-col justify-center lg:col-span-7">
                 <div className="mb-6">
@@ -85,13 +178,13 @@ export const PortalGatewayPage: React.FC = () => {
                 </div>
 
                 <h1
-                  className="font-display text-3xl font-bold tracking-tight text-[#111113] sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]"
+                  className="font-display text-3xl font-bold tracking-tight text-[#07102E] sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]"
                   style={{ textWrap: 'balance' }}
                 >
                   Smarter Access. Safer Properties.
                 </h1>
 
-                <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
+                <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-700 sm:text-lg">
                   One intelligent platform to manage property access, smart locks, visitors and
                   security across residential and commercial properties.
                 </p>
@@ -99,14 +192,14 @@ export const PortalGatewayPage: React.FC = () => {
                 <div className="mt-8 flex flex-wrap items-center gap-3.5">
                   <a
                     href="#portals"
-                    className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#0E148B] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-[#0A0F6E] whitespace-nowrap shrink-0"
+                    className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#0E148B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#132795] whitespace-nowrap shrink-0"
                   >
                     <span>Explore Portal Carousel</span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </a>
                   <Link
                     to="/management/login"
-                    className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-[#111113] transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0"
+                    className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-[#B6D8FF] bg-white px-5 py-2.5 text-sm font-semibold text-[#0E148B] transition-colors hover:bg-[#EFF6FF] whitespace-nowrap shrink-0"
                   >
                     <Building2 className="h-4 w-4 text-[#0E148B]" aria-hidden="true" />
                     <span>Estate Management</span>
@@ -114,70 +207,78 @@ export const PortalGatewayPage: React.FC = () => {
                   <PWAInstallButton variant="subtle" />
                 </div>
 
-                <dl className="mt-10 grid grid-cols-1 gap-5 border-t border-slate-200 pt-7 sm:grid-cols-3">
-                  <div>
-                    <dt className="text-xs font-medium text-slate-500">Isolated Workspaces</dt>
-                    <dd className="mt-1 font-display text-lg font-bold text-[#111113]">
+                <dl className="mt-10 grid grid-cols-1 gap-4 border-t border-[#C9E0FF] pt-7 sm:grid-cols-3">
+                  <div className="rounded-xl border border-[#C9E0FF] bg-white/90 p-3.5 shadow-2xs">
+                    <dt className="text-xs font-medium text-[#0E148B]/75">Isolated Workspaces</dt>
+                    <dd className="mt-1 font-display text-base font-bold text-[#07102E]">
                       3 Role-Locked Portals
                     </dd>
                   </div>
-                  <div>
-                    <dt className="text-xs font-medium text-slate-500">Access Architecture</dt>
-                    <dd className="mt-1 font-display text-lg font-bold text-[#111113]">
+                  <div className="rounded-xl border border-[#C9E0FF] bg-white/90 p-3.5 shadow-2xs">
+                    <dt className="text-xs font-medium text-[#0E148B]/75">Access Architecture</dt>
+                    <dd className="mt-1 font-display text-base font-bold text-[#07102E]">
                       Estate to Unit Control
                     </dd>
                   </div>
-                  <div>
-                    <dt className="text-xs font-medium text-slate-500">Command Integrity</dt>
-                    <dd className="mt-1 font-display text-lg font-bold text-[#048A1A]">
+                  <div className="rounded-xl border border-[#B5ECC0] bg-[#F2FBF4] p-3.5 shadow-2xs">
+                    <dt className="text-xs font-medium text-[#048A1A]">Command Integrity</dt>
+                    <dd className="mt-1 font-display text-base font-bold text-[#048A1A]">
                       Verified Lock Telemetry
                     </dd>
                   </div>
                 </dl>
               </div>
 
-              {/* Architectural Product Preview Card */}
+              {/* Featured Mavada Technologies Brand & Product Showcase Card */}
               <div className="lg:col-span-5 flex items-center">
                 <motion.div
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.3, delay: 0.08, ease: MAVADA_EASE }}
-                  className="w-full overflow-hidden rounded-2xl border border-[#0C1A4B] bg-[#07102E] p-6 text-white shadow-xl mavada-navy-grid"
+                  className="w-full overflow-hidden rounded-2xl border border-[#19AEFD]/40 bg-gradient-to-br from-[#07102E] via-[#0B1C5F] to-[#0E148B] p-6 text-white shadow-xl mavada-navy-grid"
                 >
-                  <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-4">
+                  <div className="flex items-center justify-between gap-4 border-b border-white/12 pb-4">
                     <BrandMark tone="light" size="sm" />
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#19AEFD]">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#19AEFD]">
                       <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Access Architecture</span>
+                      <span>Access Platform</span>
                     </span>
                   </div>
 
-                  <div className="my-4 flex justify-center">
-                    <SmartLockArchitecturalGraphic className="h-44 w-full max-w-[300px]" />
+                  {/* Featured Logo Centerpiece Image */}
+                  <div className="my-5 flex justify-center">
+                    <div className="w-full max-w-[260px] rounded-2xl border-2 border-[#19AEFD]/45 bg-white p-4 shadow-[0_18px_36px_-12px_rgba(25,174,253,0.4)]">
+                      <img
+                        src="/assets/aistudio/images__1__e2670960.jpeg"
+                        alt="Mavada Technologies featured logo"
+                        referrerPolicy="no-referrer"
+                        className="mx-auto h-40 w-40 object-contain"
+                      />
+                    </div>
                   </div>
 
-                  <div className="space-y-2.5 border-t border-white/10 pt-4 text-xs">
-                    <div className="flex items-center justify-between rounded-xl bg-[#0C1A4B]/90 px-4 py-3">
+                  <div className="space-y-2.5 border-t border-white/12 pt-4 text-xs">
+                    <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/8 px-4 py-3">
                       <div>
                         <p className="font-semibold text-white">Main Estate Gatehouse</p>
-                        <p className="text-[11px] text-slate-300">
+                        <p className="text-[11px] text-sky-100/80">
                           Perimeter gate controller · Security interlock
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1 font-medium text-[#03B624]">
+                      <span className="inline-flex items-center gap-1 font-semibold text-[#03B624]">
                         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Verified</span>
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between rounded-xl bg-[#0C1A4B]/90 px-4 py-3">
+                    <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/8 px-4 py-3">
                       <div>
                         <p className="font-semibold text-white">Apartment Unit SmartLock</p>
-                        <p className="text-[11px] text-slate-300">
+                        <p className="text-[11px] text-sky-100/80">
                           Resident unlock &amp; temporary visitor PINs
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1 font-medium text-[#19AEFD]">
+                      <span className="inline-flex items-center gap-1 font-semibold text-[#19AEFD]">
                         <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Mobile Ready</span>
                       </span>
@@ -196,7 +297,7 @@ export const PortalGatewayPage: React.FC = () => {
               <p className="text-xs font-semibold tracking-wide text-[#0E148B]">
                 Dedicated Role-Based Portals
               </p>
-              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-[#111113] sm:text-3xl">
+              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-[#07102E] sm:text-3xl">
                 Select Your Access Portal
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">
@@ -209,56 +310,56 @@ export const PortalGatewayPage: React.FC = () => {
           </div>
         </section>
 
-        {/* Platform Capabilities Overview */}
-        <section id="platform" className="border-t border-slate-200 bg-white py-14">
+        {/* Platform Capabilities Overview in Blue Cards */}
+        <section id="platform" className="border-t border-[#C9E0FF] bg-white py-14">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-              <div>
-                <p className="font-mono text-xs font-semibold text-[#0E148B]">01</p>
-                <h3 className="mt-2 font-display text-base font-bold text-[#111113]">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+              <article className="rounded-2xl border border-[#C9E0FF] bg-gradient-to-br from-[#F7FBFF] to-[#EAF3FF] p-6 shadow-2xs">
+                <p className="font-mono text-xs font-bold text-[#0E148B]">01</p>
+                <h3 className="mt-2 font-display text-base font-bold text-[#07102E]">
                   Structured Property Hierarchy
                 </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
                   Organise portfolios cleanly across organisations, estates, blocks, floors, units,
                   and individual smart access points.
                 </p>
-              </div>
-              <div>
-                <p className="font-mono text-xs font-semibold text-[#048A1A]">02</p>
-                <h3 className="mt-2 font-display text-base font-bold text-[#111113]">
+              </article>
+              <article className="rounded-2xl border border-[#C9E0FF] bg-gradient-to-br from-[#F7FBFF] to-[#EAF3FF] p-6 shadow-2xs">
+                <p className="font-mono text-xs font-bold text-[#048A1A]">02</p>
+                <h3 className="mt-2 font-display text-base font-bold text-[#07102E]">
                   Verified Lock Commands
                 </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
                   Every remote unlock separates command submission, device acknowledgement, and
                   physical confirmation with full audit logging.
                 </p>
-              </div>
-              <div>
-                <p className="font-mono text-xs font-semibold text-[#0E148B]">03</p>
-                <h3 className="mt-2 font-display text-base font-bold text-[#111113]">
+              </article>
+              <article className="rounded-2xl border border-[#C9E0FF] bg-gradient-to-br from-[#F7FBFF] to-[#EAF3FF] p-6 shadow-2xs">
+                <p className="font-mono text-xs font-bold text-[#0E148B]">03</p>
+                <h3 className="mt-2 font-display text-base font-bold text-[#07102E]">
                   Mobile-First Resident &amp; Gate Control
                 </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
                   Built as an installable PWA for residents, estate managers, caretakers, and gate
                   security officers on Android and iPhone devices.
                 </p>
-              </div>
+              </article>
             </div>
           </div>
         </section>
       </PageTransition>
 
-      <footer className="border-t border-slate-200 bg-white px-4 py-8 sm:px-6">
+      <footer className="border-t border-[#C9E0FF] bg-white px-4 py-8 sm:px-6">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
           <MavadaCorporateLogo />
-          <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-slate-600">
-            <Link to="/admin/login" className="hover:text-[#0E148B] transition-colors">
+          <div className="flex flex-wrap items-center gap-6 text-xs font-semibold text-[#0E148B]">
+            <Link to="/admin/login" className="hover:underline">
               Super Admin
             </Link>
-            <Link to="/management/login" className="hover:text-[#0E148B] transition-colors">
+            <Link to="/management/login" className="hover:underline">
               Management Portal
             </Link>
-            <Link to="/tenant/login" className="hover:text-[#0E148B] transition-colors">
+            <Link to="/tenant/login" className="hover:underline">
               Tenant Access
             </Link>
           </div>

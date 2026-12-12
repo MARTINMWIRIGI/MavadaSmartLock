@@ -762,7 +762,7 @@ export function createAccessSecurityRouter() {
     const cleanSerial = String(device.serial_number).replace(/[^A-Z0-9]/gi, '').slice(-8);
     const deviceKeyId = `DEV-KEY-${device.device_code}-${cleanSerial}`;
     const apRel = device.access_points as unknown as { name?: string } | { name?: string }[] | null;
-    const apName = (Array.isArray(apRel) ? apRel[0]?.name : apRel?.name) ?? 'Simulated Access Point';
+    const apName = (Array.isArray(apRel) ? apRel[0]?.name : apRel?.name) ?? 'Access Point';
 
     const signature = signCommandEnvelope({
       commandId,
@@ -884,7 +884,7 @@ export function createAccessSecurityRouter() {
         parsed.data.failureReason ??
         (target === 'expired'
           ? 'Short-lived command TTL expired prior to completion.'
-          : 'Simulated transport or safety interlock failure.');
+          : 'Transport or safety interlock failure.');
     }
 
     const { data, error } = await admin

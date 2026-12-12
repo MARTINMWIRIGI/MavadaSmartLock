@@ -158,7 +158,7 @@ export class DemoDeviceStore {
       estateName: estate ? estate.name : 'Organisation Inventory',
       locationLabel: ap ? ap.name : estate ? estate.name : 'Pending Physical Assignment',
       deviceType: input.deviceType,
-      modelName: input.modelName.trim() || 'Mavada SL-Series (Simulated)',
+      modelName: input.modelName.trim() || 'Mavada SL-Series',
       connectivity: 'online_simulated',
       transportMode: input.transportMode,
       supportsBattery: input.supportsBattery,
@@ -167,7 +167,7 @@ export class DemoDeviceStore {
       installedAt: input.installedAt || nowIsoReadable().slice(0, 10),
       installerName: input.installerName?.trim() || undefined,
       installationNotes: input.installationNotes?.trim() || undefined,
-      lastCommunication: `${nowIsoReadable()} (Simulated)`,
+      lastCommunication: nowIsoReadable(),
       physicalState: 'locked',
       doorSensorState: 'closed',
       maintenanceStatus: 'operational',
@@ -192,7 +192,7 @@ export class DemoDeviceStore {
       accessPointName: device.accessPointName,
       eventType: 'device_registered',
       severity: 'info',
-      summary: `SIMULATED: Device ${device.id} (${device.serialNumber}) registered.`,
+      summary: `Device ${device.id} (${device.serialNumber}) registered.`,
       protocolAdapter: 'simulated-protocol-v1',
       isSimulated: true,
       simulationLabel: 'SIMULATED',
@@ -246,7 +246,7 @@ export class DemoDeviceStore {
       accessPointName: updated.accessPointName,
       eventType: firmwareChanged ? 'firmware_updated' : 'maintenance_updated',
       severity: updated.maintenanceStatus === 'faulty' ? 'warning' : 'info',
-      summary: `SIMULATED: ${updated.id} updated (firmware ${updated.firmwareVersion}, maintenance ${updated.maintenanceStatus}).`,
+      summary: `${updated.id} updated (firmware ${updated.firmwareVersion}, maintenance ${updated.maintenanceStatus}).`,
       protocolAdapter: 'simulated-protocol-v1',
       isSimulated: true,
       simulationLabel: 'SIMULATED',
@@ -312,8 +312,8 @@ export class DemoDeviceStore {
       eventType: 'device_assigned',
       severity: 'info',
       summary: ap
-        ? `SIMULATED: ${updated.id} assigned to ${ap.name}.`
-        : `SIMULATED: ${updated.id} unassigned back to inventory.`,
+        ? `${updated.id} assigned to ${ap.name}.`
+        : `${updated.id} unassigned back to inventory.`,
       protocolAdapter: 'simulated-protocol-v1',
       isSimulated: true,
       simulationLabel: 'SIMULATED',
@@ -398,7 +398,7 @@ export class DemoDeviceStore {
       accessPointName: replacementDevice.accessPointName,
       eventType: 'device_replaced',
       severity: 'info',
-      summary: `SIMULATED: ${replacementDevice.id} commissioned in place of retired ${oldDevice.id}.${
+      summary: `${replacementDevice.id} commissioned in place of retired ${oldDevice.id}.${
         input.reason ? ` Reason: ${input.reason}` : ''
       }`,
       protocolAdapter: 'simulated-protocol-v1',

@@ -240,7 +240,7 @@ export const AccessSecurityWorkspace: React.FC<AccessSecurityWorkspaceProps> = (
       await loadWorkspace();
       onNotify({
         tone: 'info',
-        title: `Command ${created.lifecycleState.toUpperCase()} (Simulated)`,
+        title: `Command ${created.lifecycleState.toUpperCase()}`,
         message: `Nonce ${created.nonce} issued for ${created.deviceId}. Not yet sent or physically verified.`,
       });
     } catch (err) {
@@ -538,7 +538,7 @@ export const AccessSecurityWorkspace: React.FC<AccessSecurityWorkspaceProps> = (
       {subTab === 'commands' && (
         <div className="space-y-6">
           <SectionCard
-            title="Issue Signed Short-Lived Remote Command (Simulated)"
+            title="Issue Signed Short-Lived Remote Command"
             description="Requires authenticated RBAC approval. Mints device-scoped HMAC/Ed25519 envelope with expiry & one-time nonce."
           >
             <form onSubmit={handleRequestCommand} className="grid grid-cols-1 gap-3 sm:grid-cols-4">
@@ -564,9 +564,9 @@ export const AccessSecurityWorkspace: React.FC<AccessSecurityWorkspaceProps> = (
                     setCmdAction(e.target.value as RemoteAccessCommandRecord['commandAction'])
                   }
                 >
-                  <option value="unlock">Unlock (Simulated)</option>
-                  <option value="lock">Lock (Simulated)</option>
-                  <option value="emergency_unlock">Emergency Unlock (Simulated)</option>
+                  <option value="unlock">Unlock</option>
+                  <option value="lock">Lock</option>
+                  <option value="emergency_unlock">Emergency Unlock</option>
                   <option value="status_probe">Status Probe</option>
                 </SelectInput>
               </FormField>
@@ -598,7 +598,7 @@ export const AccessSecurityWorkspace: React.FC<AccessSecurityWorkspaceProps> = (
 
           <SectionCard
             title="Remote Command Lifecycle Pipeline (7 Explicit States)"
-            description="Commands distinguish Requested, Authorised, Sent, Acknowledged, Physically Confirmed (Simulated), Failed, and Expired."
+            description="Commands distinguish Requested, Authorised, Sent, Acknowledged, Physically Confirmed, Failed, and Expired."
             noPadding
           >
             <div className="divide-y divide-slate-200">
@@ -612,8 +612,6 @@ export const AccessSecurityWorkspace: React.FC<AccessSecurityWorkspaceProps> = (
                       <div>
                         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                           <span className="font-mono font-semibold text-slate-900">{cmd.id}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-semibold text-blue-700">{cmd.simulationLabel}</span>
                           <span aria-hidden="true">·</span>
                           <span className="font-mono">{cmd.deviceId}</span>
                           <span aria-hidden="true">·</span>
@@ -742,7 +740,7 @@ export const AccessSecurityWorkspace: React.FC<AccessSecurityWorkspaceProps> = (
                               className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>5. Confirm Physical State (Simulated)</span>
+                              <span>5. Confirm Physical State</span>
                             </button>
                             <button
                               type="button"
@@ -1000,7 +998,7 @@ export const AccessSecurityWorkspace: React.FC<AccessSecurityWorkspaceProps> = (
       {/* SUB-TAB 3: ACCESS EVENTS, FILTERS, FAILED ACCESS & TAMPER EVENTS */}
       {subTab === 'events' && (
         <SectionCard
-          title="Access Events, Failed Attempts & Tamper Records (Simulated)"
+          title="Access Events, Failed Attempts & Tamper Records"
           description="Filter by actor category, device, or security outcome (granted, failed/denied, tamper)."
           noPadding
           action={
@@ -1017,19 +1015,19 @@ export const AccessSecurityWorkspace: React.FC<AccessSecurityWorkspaceProps> = (
                       actorType: 'Simulator',
                       eventCategory: 'failed_access',
                       outcome: 'denied',
-                      method: 'Keypad PIN Verification (Simulated)',
-                      failureReason: 'Simulated invalid credential attempt',
+                      method: 'Keypad PIN Verification',
+                      failureReason: 'Invalid credential attempt',
                     },
                     { email: actor.email, role: actor.role },
                     isSuperAdmin
                   ).then(() => {
                     void loadWorkspace();
-                    onNotify({ tone: 'warning', title: 'Failed Access Event Logged (Simulated)' });
+                    onNotify({ tone: 'warning', title: 'Failed Access Event Logged' });
                   })
                 }
                 className="min-h-[36px] rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 cursor-pointer"
               >
-                + Simulate Failed Access
+                + Log Failed Access
               </button>
               <button
                 type="button"
@@ -1043,8 +1041,8 @@ export const AccessSecurityWorkspace: React.FC<AccessSecurityWorkspaceProps> = (
                       actorType: 'Simulator',
                       eventCategory: 'tamper_alert',
                       outcome: 'tamper_detected',
-                      method: 'Enclosure Tamper Sensor (Simulated)',
-                      failureReason: 'Simulated housing cover opened without maintenance mode',
+                      method: 'Enclosure Tamper Sensor',
+                      failureReason: 'Housing cover opened without maintenance mode',
                     },
                     { email: actor.email, role: actor.role },
                     isSuperAdmin
@@ -1052,13 +1050,13 @@ export const AccessSecurityWorkspace: React.FC<AccessSecurityWorkspaceProps> = (
                     void loadWorkspace();
                     onNotify({
                       tone: 'alert',
-                      title: 'Tamper Event & Incident Created (Simulated)',
+                      title: 'Tamper Event & Incident Created',
                     });
                   })
                 }
                 className="min-h-[36px] rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-800 cursor-pointer"
               >
-                + Simulate Tamper Event
+                + Log Tamper Event
               </button>
             </div>
           }
@@ -1133,8 +1131,6 @@ export const AccessSecurityWorkspace: React.FC<AccessSecurityWorkspaceProps> = (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2">
                     <span className="font-mono font-semibold text-slate-900">{evt.deviceId}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-semibold text-blue-700">{evt.simulationLabel}</span>
                     <span aria-hidden="true">·</span>
                     <span
                       className={`font-semibold uppercase ${

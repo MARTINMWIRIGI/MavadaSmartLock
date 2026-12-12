@@ -35,12 +35,12 @@ export const PortalGuard: React.FC<PortalGuardProps> = ({ requiredPortal, childr
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-[#EAF4FF] via-[#F7F9FC] to-[#DFEEFF] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-gradient-to-b from-[#EAF4FF] via-[#F2F7FF] to-[#DFEEFF] flex items-center justify-center p-6">
         <motion.div
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.22, ease: MAVADA_EASE }}
-          className="flex flex-col items-center gap-4 rounded-2xl border border-[#C2E2FF] bg-white px-8 py-8 text-center shadow-md"
+          className="flex flex-col items-center gap-4 rounded-2xl border border-[#C9E0FF] bg-white px-8 py-8 text-center shadow-md"
         >
           <img
             src="/assets/aistudio/images__1__e2670960.jpeg"
@@ -72,13 +72,13 @@ export const PortalGuard: React.FC<PortalGuardProps> = ({ requiredPortal, childr
     const allowedRoute = DASHBOARD_ROUTE_MAP[ROLE_DEFINITIONS[user.role].portal];
 
     return (
-      <div className="min-h-screen bg-[#F7F9FC] flex flex-col">
-        <header className="border-b border-slate-200 bg-white px-6 py-4">
+      <div className="min-h-screen bg-[#F2F7FF] flex flex-col">
+        <header className="border-b border-[#C9E0FF] bg-white px-6 py-4">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-8">
             <BrandMark />
             <Link
               to={allowedRoute}
-              className="text-sm font-semibold text-[#0E148B] hover:text-[#0A0F6E] whitespace-nowrap shrink-0"
+              className="text-sm font-semibold text-[#0E148B] hover:text-[#132795] whitespace-nowrap shrink-0"
             >
               Return to Authorized Portal
             </Link>
@@ -90,21 +90,21 @@ export const PortalGuard: React.FC<PortalGuardProps> = ({ requiredPortal, childr
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.24, ease: MAVADA_EASE }}
-            className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-8 shadow-sm"
+            className="w-full max-w-lg rounded-2xl border border-[#C9E0FF] bg-white p-8 shadow-sm"
           >
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-700">
               <ShieldAlert className="h-6 w-6" aria-hidden="true" />
             </div>
-            <h1 className="mt-5 font-display text-2xl font-bold tracking-tight text-[#111113]">
+            <h1 className="mt-5 font-display text-2xl font-bold tracking-tight text-[#07102E]">
               Portal Access Restricted
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
               Your authenticated role (
-              <span className="font-semibold text-[#111113]">
+              <span className="font-semibold text-[#07102E]">
                 {ROLE_DEFINITIONS[user.role].label}
               </span>{' '}
               · {user.email}) is authorized only for your assigned portal and cannot open{' '}
-              <span className="font-semibold text-[#111113]">{PORTAL_LABEL[requiredPortal]}</span>.
+              <span className="font-semibold text-[#07102E]">{PORTAL_LABEL[requiredPortal]}</span>.
             </p>
             <p className="mt-3 text-xs leading-relaxed text-slate-500">
               Role and organisation boundaries are enforced across frontend route guards and
@@ -114,7 +114,7 @@ export const PortalGuard: React.FC<PortalGuardProps> = ({ requiredPortal, childr
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
                 to={allowedRoute}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#07102E] px-4 py-2 text-sm font-medium text-white hover:bg-[#0C1A4B] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0E148B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#132795] transition-colors whitespace-nowrap shrink-0"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 <span>Go to My Dashboard</span>
@@ -122,13 +122,13 @@ export const PortalGuard: React.FC<PortalGuardProps> = ({ requiredPortal, childr
               <button
                 type="button"
                 onClick={() => void signOut()}
-                className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-[#B6D8FF] bg-white px-4 py-2 text-sm font-medium text-[#0E148B] hover:bg-[#EFF6FF] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Sign Out &amp; Switch Account
               </button>
             </div>
 
-            <div className="mt-6 border-t border-slate-100 pt-5">
+            <div className="mt-6 border-t border-[#E3EEFF] pt-5">
               <MavadaCorporateLogo />
             </div>
           </motion.div>

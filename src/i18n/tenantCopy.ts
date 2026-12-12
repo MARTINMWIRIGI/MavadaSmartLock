@@ -51,7 +51,6 @@ export interface TenantCopy {
     lastUpdated: string;
     battery: string;
     mainsPowered: string;
-    simulatedNotice: string;
     unlockDoor: string;
     lockDoor: string;
     unlockingProgress: string;
@@ -275,7 +274,6 @@ export const TENANT_COPY: Record<TenantLanguage, TenantCopy> = {
       lastUpdated: 'Last updated',
       battery: 'Battery',
       mainsPowered: 'Power connected',
-      simulatedNotice: 'Simulated lock mode · No physical lock attached yet',
       unlockDoor: 'UNLOCK DOOR',
       lockDoor: 'LOCK DOOR',
       unlockingProgress: 'Unlocking door...',
@@ -504,7 +502,6 @@ export const TENANT_COPY: Record<TenantLanguage, TenantCopy> = {
       lastUpdated: 'Ilisasishwa',
       battery: 'Betri',
       mainsPowered: 'Umeme umeunganishwa',
-      simulatedNotice: 'Hali ya majaribio · Kifaa halisi hakijaunganishwa bado',
       unlockDoor: 'FUNGUA MLANGO',
       lockDoor: 'FUNGA MLANGO',
       unlockingProgress: 'Inafungua mlango...',

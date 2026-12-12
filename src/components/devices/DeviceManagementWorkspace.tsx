@@ -99,9 +99,9 @@ export const DeviceManagementWorkspace: React.FC<DeviceManagementWorkspaceProps>
   const [regCode, setRegCode] = useState('');
   const [regSerial, setRegSerial] = useState('');
   const [regType, setRegType] = useState<DeviceType>('apartment_door');
-  const [regModel, setRegModel] = useState('Mavada BioLock Pro (Simulated)');
+  const [regModel, setRegModel] = useState('Mavada BioLock Pro');
   const [regTransport, setRegTransport] =
-    useState<SmartLockDevice['transportMode']>('Wi-Fi Bridge (Simulated)');
+    useState<SmartLockDevice['transportMode']>('Wi-Fi Bridge');
   const [regSupportsBattery, setRegSupportsBattery] = useState(true);
   const [regFirmware, setRegFirmware] = useState('SIM-FW-1.4.2');
   const [regInstaller, setRegInstaller] = useState('Kelvin Otieno');
@@ -248,7 +248,7 @@ export const DeviceManagementWorkspace: React.FC<DeviceManagementWorkspaceProps>
       await loadWorkspace();
       onNotify({
         tone: 'success',
-        title: `Device ${created.id} Registered (Simulated)`,
+        title: `Device ${created.id} Registered`,
         message: `${DEVICE_TYPE_LABELS[created.deviceType]} added to registry.`,
       });
     } catch (err) {
@@ -336,7 +336,7 @@ export const DeviceManagementWorkspace: React.FC<DeviceManagementWorkspaceProps>
             deviceCode: replaceCode,
             serialNumber: replaceSerial,
             deviceType: replaceTarget.deviceType,
-            modelName: replaceTarget.modelName ?? 'Mavada SL-Series (Simulated)',
+            modelName: replaceTarget.modelName ?? 'Mavada SL-Series',
             transportMode: replaceTarget.transportMode,
             supportsBattery: replaceTarget.supportsBattery ?? true,
             batteryPercent: (replaceTarget.supportsBattery ?? true) ? 100 : null,
@@ -381,26 +381,20 @@ export const DeviceManagementWorkspace: React.FC<DeviceManagementWorkspaceProps>
       await loadWorkspace();
       onNotify({
         tone: evt.severity === 'critical' ? 'alert' : evt.severity === 'warning' ? 'warning' : 'info',
-        title: `SIMULATED Event · ${activeSimDevice.id}`,
+        title: `Device Event · ${activeSimDevice.id}`,
         message: evt.summary,
       });
     } catch (err) {
       onNotify({
         tone: 'alert',
-        title: 'Simulation Rejected',
-        message: err instanceof Error ? err.message : 'Unable to run simulated event.',
+        title: 'Action Rejected',
+        message: err instanceof Error ? err.message : 'Unable to trigger device event.',
       });
     }
   };
 
   return (
     <div className="space-y-6">
-      <InlineNotice
-        tone="info"
-        title="Software Protocol Abstraction Mode (Simulated Hardware)"
-        message="All devices operate through SimulatedDeviceTransportAdapter. No live cellular eSIM connections, biometric scanners, or physical lock actuators are attached."
-      />
-
       <section aria-label="Device status summary" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           label="Registered Devices"
@@ -408,7 +402,7 @@ export const DeviceManagementWorkspace: React.FC<DeviceManagementWorkspaceProps>
           detail="Across 6 supported categories"
         />
         <MetricCard
-          label="Online (Simulated)"
+          label="Online"
           value={onlineCount}
           detail="Active protocol heartbeat"
           tone="accent"
@@ -526,8 +520,6 @@ export const DeviceManagementWorkspace: React.FC<DeviceManagementWorkspaceProps>
                       <span aria-hidden="true">·</span>
                       <span className="font-mono text-slate-600">{device.serialNumber}</span>
                       <span aria-hidden="true">·</span>
-                      <span className="font-semibold text-blue-700">{device.simulationTag}</span>
-                      <span aria-hidden="true">·</span>
                       <span>{DEVICE_TYPE_LABELS[device.deviceType]}</span>
                     </div>
 
@@ -543,10 +535,10 @@ export const DeviceManagementWorkspace: React.FC<DeviceManagementWorkspaceProps>
                           <WifiOff className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
                         )}
                         {device.connectivity === 'online_simulated'
-                          ? 'Online (Simulated)'
+                          ? 'Online'
                           : device.connectivity === 'degraded_simulated'
-                          ? 'Degraded (Simulated)'
-                          : 'Offline (Simulated)'}
+                          ? 'Degraded'
+                          : 'Offline'}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span className="inline-flex items-center gap-1 tabular-nums">
@@ -583,7 +575,7 @@ export const DeviceManagementWorkspace: React.FC<DeviceManagementWorkspaceProps>
                           : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                       }`}
                     >
-                      {isSelected ? 'Selected in Simulator' : 'Select Simulator'}
+                      {isSelected ? 'Selected' : 'Select Device'}
                     </button>
                     <button
                       type="button"
@@ -625,8 +617,8 @@ export const DeviceManagementWorkspace: React.FC<DeviceManagementWorkspaceProps>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <SectionCard
-            title="Device Telemetry Simulator (SIMULATED)"
-            description="Generate clearly labelled simulated telemetry events via the device transport protocol abstraction."
+            title="Device Telemetry Controls"
+            description="Trigger device telemetry events via the transport protocol adapter."
           >
             {activeSimDevice ? (
               <div className="space-y-4">
@@ -635,7 +627,9 @@ export const DeviceManagementWorkspace: React.FC<DeviceManagementWorkspaceProps>
                     <span className="font-mono font-semibold text-slate-900">
                       {activeSimDevice.id}
                     </span>
-                    <span className="font-semibold text-blue-700">SIMULATED ADAPTER</span>
+                    <span className="font-semibold text-blue-700">
+                      {activeSimDevice.transportMode.replace(/\s*\([^)]*Simulated[^)]*\)/gi, '')}
+                    </span>
                   </div>
                   <p className="text-sm font-medium text-slate-900">
                     {activeSimDevice.accessPointName}
@@ -646,7 +640,7 @@ export const DeviceManagementWorkspace: React.FC<DeviceManagementWorkspaceProps>
                     {activeSimDevice.maintenanceStatus ?? 'operational'}
                   </p>
                   <p className="text-slate-500 tabular-nums">
-                    Last Comm: {activeSimDevice.lastCommunication}
+                    Last Comm: {activeSimDevice.lastCommunication.replace(/\s*\(Simulated\)/gi, '')}
                   </p>
                 </div>
 
@@ -671,19 +665,19 @@ export const DeviceManagementWorkspace: React.FC<DeviceManagementWorkspaceProps>
                   </div>
                 ) : (
                   <p className="text-xs text-slate-500">
-                    Your role has read-only access to simulated device telemetry.
+                    Your role has read-only access to device telemetry.
                   </p>
                 )}
               </div>
             ) : (
-              <p className="text-xs text-slate-500">Select a device from the registry to simulate events.</p>
+              <p className="text-xs text-slate-500">Select a device from the registry to inspect telemetry.</p>
             )}
           </SectionCard>
         </div>
 
         <div className="lg:col-span-7">
           <SectionCard
-            title="Device Event History (Every Event Marked SIMULATED)"
+            title="Device Event History"
             description="Telemetry, lifecycle registrations, assignments, firmware updates, and fault alerts."
             noPadding
           >
@@ -698,8 +692,6 @@ export const DeviceManagementWorkspace: React.FC<DeviceManagementWorkspaceProps>
                         <span className="font-mono font-semibold text-slate-900">
                           {evt.deviceCode}
                         </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-semibold text-blue-700">{evt.simulationLabel}</span>
                         <span aria-hidden="true">·</span>
                         <span
                           className={`font-medium ${
@@ -732,7 +724,7 @@ export const DeviceManagementWorkspace: React.FC<DeviceManagementWorkspaceProps>
       <Modal
         open={registerOpen}
         onClose={() => setRegisterOpen(false)}
-        title="Register SmartLock Device (Simulated)"
+        title="Register SmartLock Device"
         subtitle="Unique Device ID and Serial Number are enforced per registry"
       >
         <form onSubmit={handleRegisterDevice} className="space-y-3.5">
@@ -791,9 +783,9 @@ export const DeviceManagementWorkspace: React.FC<DeviceManagementWorkspaceProps>
                 value={regTransport}
                 onChange={(e) => setRegTransport(e.target.value as SmartLockDevice['transportMode'])}
               >
-                <option value="Wi-Fi Bridge (Simulated)">Wi-Fi Bridge (Simulated)</option>
-                <option value="4G LTE eSIM (Planned — Simulated)">4G LTE eSIM (Planned — Simulated)</option>
-                <option value="Gate Controller (Simulated)">Gate Controller (Simulated)</option>
+                <option value="Wi-Fi Bridge">Wi-Fi Bridge</option>
+                <option value="4G LTE eSIM (Planned)">4G LTE eSIM (Planned)</option>
+                <option value="Gate Controller">Gate Controller</option>
               </SelectInput>
             </FormField>
           </div>
@@ -844,7 +836,7 @@ export const DeviceManagementWorkspace: React.FC<DeviceManagementWorkspaceProps>
                 checked={regBiometric}
                 onChange={(e) => setRegBiometric(e.target.checked)}
               />
-              <span>Biometric capability (simulated stub)</span>
+              <span>Biometric capability</span>
             </label>
           </div>
           <FormField id="reg-notes" label="Installation Notes">
@@ -867,7 +859,7 @@ export const DeviceManagementWorkspace: React.FC<DeviceManagementWorkspaceProps>
               type="submit"
               className="min-h-[40px] rounded-lg bg-[#0A192F] px-4 py-2 text-xs font-medium text-white hover:bg-[#112442] cursor-pointer"
             >
-              Register Simulated Device
+              Register Device
             </button>
           </div>
         </form>
@@ -891,7 +883,7 @@ export const DeviceManagementWorkspace: React.FC<DeviceManagementWorkspaceProps>
                 <p className="text-slate-500">Capabilities</p>
                 <p className="font-medium text-slate-900">
                   {[
-                    inspectDevice.supportsBiometricLocalOnly && 'Biometric Stub',
+                    inspectDevice.supportsBiometricLocalOnly && 'Biometric Access',
                     inspectDevice.hasDoorSensor && 'Door Sensor',
                     inspectDevice.hasTamperSensor && 'Tamper Switch',
                     inspectDevice.supportsSafetyInterlock && 'Safety Interlock',

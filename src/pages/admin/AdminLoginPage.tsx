@@ -138,7 +138,7 @@ export const AdminLoginPage: React.FC = () => {
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#07102E] px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#0C1A4B] disabled:opacity-60 cursor-pointer"
+          className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#0E148B] px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#132795] disabled:opacity-60 cursor-pointer"
         >
           {submitting ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -150,14 +150,14 @@ export const AdminLoginPage: React.FC = () => {
       </form>
 
       {!supabaseEnabled && (
-        <div className="mt-6 border-t border-slate-200 pt-5">
+        <div className="mt-6 border-t border-[#E3EEFF] pt-5">
           <p className="text-xs text-slate-500">
             Preview Access ({DEMO_USERS.super_admin.fullName})
           </p>
           <button
             type="button"
             onClick={handleDemoSignIn}
-            className="mt-2.5 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-slate-300 bg-[#F7F9FC] px-4 py-2 text-xs font-semibold text-[#111113] transition-colors hover:bg-slate-100 cursor-pointer"
+            className="mt-2.5 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] px-4 py-2 text-xs font-semibold text-[#0E148B] transition-colors hover:bg-[#DCEBFF] cursor-pointer"
           >
             Continue as Mavada Super Admin (Demo)
           </button>

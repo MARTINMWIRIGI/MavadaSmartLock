@@ -327,16 +327,14 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
       );
       onNotify({
         tone: result.allowed ? 'success' : 'warning',
-        title: result.allowed
-          ? `${inv.visitorName} (Simulated)`
-          : `${inv.visitorName}`,
+        title: inv.visitorName,
         message: result.outcome,
       });
       await onRefresh();
     } catch (err) {
       onNotify({
         tone: 'alert',
-        title: 'Simulation Failed',
+        title: 'Check-In Failed',
         message: err instanceof Error ? err.message : 'Could not record visitor access event.',
       });
     }
@@ -354,10 +352,10 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Action Header */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-[#C9E0FF] bg-white p-5 shadow-sm">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h1 className="font-display text-xl font-bold text-[#0A192F]">
+            <h1 className="font-display text-xl font-bold text-[#07102E]">
               {copy.visitors.title}
             </h1>
             <p className="mt-1 text-sm text-slate-600">{copy.visitors.subtitle}</p>
@@ -366,7 +364,7 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
             type="button"
             disabled={!tenantAccessActive || accessPoints.length === 0}
             onClick={openCreateModal}
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#0A192F] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#112645] disabled:opacity-50 cursor-pointer shrink-0"
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#0E148B] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#132795] disabled:opacity-50 cursor-pointer shrink-0"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>{copy.visitors.inviteButton}</span>
@@ -389,8 +387,8 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
               onClick={() => setStatusFilter(tab)}
               className={`min-h-[40px] rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                 statusFilter === tab
-                  ? 'bg-[#0A192F] text-white'
-                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                  ? 'bg-[#0E148B] text-white'
+                  : 'border border-[#C9E0FF] bg-[#EFF6FF] text-[#0E148B] hover:bg-[#DCEBFF]'
               }`}
             >
               {label}
@@ -403,11 +401,11 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
         {/* Passes List */}
         <div className="lg:col-span-7 space-y-4">
           {filteredInvitations.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center shadow-sm space-y-3">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-700">
+            <div className="rounded-2xl border border-[#C9E0FF] bg-white px-6 py-12 text-center shadow-sm space-y-3">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E6F4FF] text-[#0E148B]">
                 <Users className="h-6 w-6" aria-hidden="true" />
               </div>
-              <h2 className="font-display text-base font-semibold text-[#0A192F]">
+              <h2 className="font-display text-base font-semibold text-[#07102E]">
                 {statusFilter === 'active'
                   ? copy.visitors.emptyActiveTitle
                   : copy.visitors.emptyAllTitle}
@@ -422,7 +420,7 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
                   <button
                     type="button"
                     onClick={openCreateModal}
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0A192F] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#112645] cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0E148B] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#132795] cursor-pointer"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" />
                     <span>{copy.visitors.inviteButton}</span>
@@ -437,43 +435,43 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
                 return (
                   <article
                     key={inv.id}
-                    className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
+                    className="rounded-2xl border border-[#C9E0FF] bg-white p-5 shadow-sm space-y-4"
                   >
                     <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                       <div>
                         <p className={`text-xs font-bold ${statusStyle[inv.status]}`}>
                           {statusLabel[inv.status]}
                         </p>
-                        <h3 className="mt-1 font-display text-lg font-bold text-[#0A192F]">
+                        <h3 className="mt-1 font-display text-lg font-bold text-[#07102E]">
                           {inv.visitorName}
                         </h3>
                         <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-600">
-                          <Phone className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                          <Phone className="h-3.5 w-3.5 text-[#0E148B]/70" aria-hidden="true" />
                           <span>{inv.visitorPhone}</span>
                         </p>
                       </div>
 
                       {/* Clear PIN Box */}
-                      <div className="rounded-xl border border-sky-200 bg-sky-50/70 px-4 py-2.5 text-left sm:text-right">
-                        <p className="text-[11px] font-medium text-sky-800">
+                      <div className="rounded-xl border border-[#9FCEFF] bg-[#EFF6FF] px-4 py-2.5 text-left sm:text-right">
+                        <p className="text-[11px] font-semibold text-[#0E148B]">
                           {copy.visitors.pinLabel}
                         </p>
-                        <p className="mt-0.5 font-mono text-xl font-bold tracking-widest text-[#0A192F] tabular-nums">
+                        <p className="mt-0.5 font-mono text-xl font-bold tracking-widest text-[#07102E] tabular-nums">
                           {inv.pinCode}
                         </p>
                       </div>
                     </div>
 
-                    <div className="space-y-1.5 rounded-xl bg-slate-50 p-3.5 text-xs text-slate-700">
+                    <div className="space-y-1.5 rounded-xl border border-[#E3EEFF] bg-[#F4F9FF] p-3.5 text-xs text-slate-700">
                       <p className="flex items-center gap-1.5 font-medium">
-                        <CalendarClock className="h-3.5 w-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+                        <CalendarClock className="h-3.5 w-3.5 text-[#0E148B] shrink-0" aria-hidden="true" />
                         <span className="tabular-nums">
                           {inv.validFrom.slice(0, 16).replace('T', ' ')} →{' '}
                           {inv.validUntil.slice(0, 16).replace('T', ' ')}
                         </span>
                       </p>
                       <p>
-                        <span className="font-semibold text-slate-900">
+                        <span className="font-semibold text-[#07102E]">
                           {copy.visitors.permittedDoors}:
                         </span>{' '}
                         {inv.accessPointLabel}
@@ -487,12 +485,12 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
                       <button
                         type="button"
                         onClick={() => void handleCopyPin(inv)}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#B6D8FF] bg-white px-3.5 py-2 text-xs font-semibold text-[#0E148B] hover:bg-[#EFF6FF] cursor-pointer"
                       >
                         {isCopied ? (
-                          <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                          <Check className="h-3.5 w-3.5 text-[#048A1A]" aria-hidden="true" />
                         ) : (
-                          <Copy className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+                          <Copy className="h-3.5 w-3.5 text-[#0E148B]" aria-hidden="true" />
                         )}
                         <span>{isCopied ? copy.visitors.pinCopied : copy.visitors.copyPin}</span>
                       </button>
@@ -500,18 +498,18 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
                       <button
                         type="button"
                         onClick={() => void handleSharePass(inv)}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#B6D8FF] bg-white px-3.5 py-2 text-xs font-semibold text-[#0E148B] hover:bg-[#EFF6FF] cursor-pointer"
                       >
-                        <Share2 className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+                        <Share2 className="h-3.5 w-3.5 text-[#0E148B]" aria-hidden="true" />
                         <span>{copy.visitors.sharePass}</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => void handleSimulateVisitorCheckIn(inv)}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] px-3.5 py-2 text-xs font-semibold text-[#0E148B] hover:bg-[#DCEBFF] cursor-pointer"
                       >
-                        <DoorOpen className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+                        <DoorOpen className="h-3.5 w-3.5 text-[#0E148B]" aria-hidden="true" />
                         <span>{copy.visitors.testCheckIn}</span>
                       </button>
 
@@ -535,9 +533,9 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
 
         {/* Visitor Arrival History */}
         <div className="lg:col-span-5">
-          <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="border-b border-slate-100 px-5 py-4">
-              <h2 className="font-display text-base font-semibold text-[#0A192F]">
+          <section className="rounded-2xl border border-[#C9E0FF] bg-white shadow-sm">
+            <div className="rounded-t-2xl border-b border-[#E3EEFF] bg-[#F6FAFF]/80 px-5 py-4">
+              <h2 className="font-display text-base font-bold text-[#07102E]">
                 {copy.visitors.historyTitle}
               </h2>
               <p className="mt-0.5 text-xs text-slate-500">{copy.visitors.historySubtitle}</p>
@@ -545,20 +543,20 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
 
             {visitorOnlyEvents.length === 0 ? (
               <div className="px-5 py-10 text-center space-y-1.5">
-                <p className="text-sm font-semibold text-slate-800">
+                <p className="text-sm font-semibold text-[#07102E]">
                   {copy.visitors.emptyHistoryTitle}
                 </p>
                 <p className="text-xs text-slate-500">{copy.visitors.emptyHistoryBody}</p>
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#E3EEFF]">
                 {visitorOnlyEvents.map((evt) => {
                   const isDenied = evt.outcome.toLowerCase().includes('denied');
                   return (
                     <div key={evt.id} className="px-5 py-4 space-y-1">
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
-                          <UserCheck className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-[#07102E]">
+                          <UserCheck className="h-3.5 w-3.5 text-[#0E148B]" aria-hidden="true" />
                           {evt.actorName}
                         </span>
                         <span className="font-mono tabular-nums text-slate-500">
@@ -568,7 +566,7 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
                       <p className="text-xs text-slate-600">{evt.accessPointName}</p>
                       <p
                         className={`inline-flex items-center gap-1 pt-0.5 text-xs font-semibold ${
-                          isDenied ? 'text-red-700' : 'text-emerald-700'
+                          isDenied ? 'text-red-700' : 'text-[#048A1A]'
                         }`}
                       >
                         {isDenied ? (
@@ -609,7 +607,7 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
               <div
                 key={step}
                 className={`h-1.5 rounded-full transition-colors ${
-                  step <= wizardStep ? 'bg-[#0A192F]' : 'bg-slate-200'
+                  step <= wizardStep ? 'bg-[#0E148B]' : 'bg-[#DCEBFF]'
                 }`}
               />
             ))}
@@ -658,7 +656,7 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
           {wizardStep === 2 && (
             <div className="space-y-4">
               <div>
-                <p className="mb-2 text-xs font-semibold text-slate-700">
+                <p className="mb-2 text-xs font-semibold text-[#07102E]">
                   {copy.visitors.durationLabel}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
@@ -676,8 +674,8 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
                       onClick={() => applyDurationPreset(presetKey)}
                       className={`min-h-[44px] rounded-xl px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                         durationPreset === presetKey
-                          ? 'bg-[#0A192F] text-white'
-                          : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                          ? 'bg-[#0E148B] text-white'
+                          : 'border border-[#C9E0FF] bg-[#EFF6FF] text-[#0E148B] hover:bg-[#DCEBFF]'
                       }`}
                     >
                       {label}
@@ -708,10 +706,10 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
               )}
 
               <div>
-                <p className="mb-2 text-xs font-semibold text-slate-700">
+                <p className="mb-2 text-xs font-semibold text-[#07102E]">
                   {copy.visitors.doorsLabel}
                 </p>
-                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                <div className="space-y-2 rounded-xl border border-[#C9E0FF] bg-[#F4F9FF] p-3">
                   {accessPoints.map((ap) => (
                     <label
                       key={ap.id}
@@ -721,10 +719,10 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
                         type="checkbox"
                         checked={selectedApIds.includes(ap.id)}
                         onChange={() => toggleAccessPoint(ap.id)}
-                        className="h-4 w-4 rounded border-slate-300 text-[#0A192F]"
+                        className="h-4 w-4 rounded border-[#B6D8FF] text-[#0E148B]"
                       />
                       <span>
-                        <span className="font-semibold text-slate-900">{ap.name}</span>{' '}
+                        <span className="font-semibold text-[#07102E]">{ap.name}</span>{' '}
                         <span className="text-slate-500">
                           ({DEVICE_TYPE_LABELS[ap.deviceType]})
                         </span>
@@ -737,25 +735,25 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
           )}
 
           {wizardStep === 3 && (
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm">
+            <div className="space-y-3 rounded-2xl border border-[#C9E0FF] bg-[#F4F9FF] p-4 text-sm">
               <div>
-                <p className="text-xs text-slate-500">{copy.visitors.nameLabel}</p>
-                <p className="font-semibold text-[#0A192F]">{visitorName}</p>
+                <p className="text-xs text-[#0E148B]/75">{copy.visitors.nameLabel}</p>
+                <p className="font-semibold text-[#07102E]">{visitorName}</p>
                 <p className="text-xs text-slate-600">{visitorPhone}</p>
               </div>
-              <div className="border-t border-slate-200 pt-3">
-                <p className="text-xs text-slate-500">{copy.visitors.validPeriod}</p>
-                <p className="font-mono text-xs font-semibold text-slate-800 tabular-nums">
+              <div className="border-t border-[#C9E0FF] pt-3">
+                <p className="text-xs text-[#0E148B]/75">{copy.visitors.validPeriod}</p>
+                <p className="font-mono text-xs font-semibold text-[#07102E] tabular-nums">
                   {validFrom.replace('T', ' ')} → {validUntil.replace('T', ' ')}
                 </p>
               </div>
-              <div className="border-t border-slate-200 pt-3">
-                <p className="text-xs text-slate-500">{copy.visitors.permittedDoors}</p>
-                <p className="text-xs font-semibold text-slate-800">{selectedDoorNames}</p>
+              <div className="border-t border-[#C9E0FF] pt-3">
+                <p className="text-xs text-[#0E148B]/75">{copy.visitors.permittedDoors}</p>
+                <p className="text-xs font-semibold text-[#07102E]">{selectedDoorNames}</p>
               </div>
               {notes.trim() && (
-                <div className="border-t border-slate-200 pt-3">
-                  <p className="text-xs text-slate-500">{copy.visitors.notesLabel}</p>
+                <div className="border-t border-[#C9E0FF] pt-3">
+                  <p className="text-xs text-[#0E148B]/75">{copy.visitors.notesLabel}</p>
                   <p className="text-xs text-slate-700">{notes}</p>
                 </div>
               )}
@@ -770,7 +768,7 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
                   setFormError(null);
                   setWizardStep((prev) => (prev === 3 ? 2 : 1));
                 }}
-                className="min-h-[48px] rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 cursor-pointer"
+                className="min-h-[48px] rounded-xl border border-[#B6D8FF] bg-white px-4 py-2.5 text-xs font-semibold text-[#0E148B] hover:bg-[#EFF6FF] cursor-pointer"
               >
                 {copy.visitors.backStep}
               </button>
@@ -778,7 +776,7 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="min-h-[48px] rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 cursor-pointer"
+                className="min-h-[48px] rounded-xl border border-[#B6D8FF] bg-white px-4 py-2.5 text-xs font-semibold text-[#0E148B] hover:bg-[#EFF6FF] cursor-pointer"
               >
                 {copy.home.cancel}
               </button>
@@ -788,7 +786,7 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
               <button
                 type="button"
                 onClick={handleNextStep}
-                className="min-h-[48px] flex-1 rounded-xl bg-[#0A192F] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#112645] cursor-pointer"
+                className="min-h-[48px] flex-1 rounded-xl bg-[#0E148B] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#132795] cursor-pointer"
               >
                 {copy.visitors.nextStep}
               </button>
@@ -796,7 +794,7 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#0A192F] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#112645] disabled:opacity-60 cursor-pointer"
+                className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#0E148B] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#132795] disabled:opacity-60 cursor-pointer"
               >
                 <KeyRound className="h-4 w-4" aria-hidden="true" />
                 <span>

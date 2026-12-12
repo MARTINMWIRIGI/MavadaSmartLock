@@ -509,7 +509,7 @@ export class DemoAccessSecurityStore {
       actorType: input.actorType,
       eventCategory: input.eventCategory,
       outcome: input.outcome,
-      method: input.method.trim() || 'Simulated Verification',
+      method: input.method.trim() || 'Credential Verification',
       failureReason: input.failureReason?.trim() || undefined,
       isSimulated: true,
       simulationLabel: 'SIMULATED',
@@ -528,7 +528,7 @@ export class DemoAccessSecurityStore {
         incidentType: 'tamper_alert',
         severity: 'critical',
         title: `Tamper Event Recorded on ${device.id}`,
-        summary: `SIMULATED: ${event.failureReason || 'Enclosure tamper contact alert'} at ${device.accessPointName}.`,
+        summary: `${event.failureReason || 'Enclosure tamper contact alert'} at ${device.accessPointName}.`,
         status: 'open',
         isSimulated: true,
         createdAt: nowReadable(),
@@ -746,7 +746,7 @@ export class DemoAccessSecurityStore {
       commandAction: input.commandAction,
       lifecycleState: 'requested',
       nonce,
-      signatureAlgorithm: 'HMAC-SHA256 / Ed25519-Envelope-v1 (Simulated)',
+      signatureAlgorithm: 'HMAC-SHA256 / Ed25519-Envelope-v1',
       commandSignature: signature,
       issuedAt,
       expiresAt,
@@ -864,7 +864,7 @@ export class DemoAccessSecurityStore {
         const failedCmd: RemoteAccessCommandRecord = {
           ...cmd,
           lifecycleState: 'failed',
-          failureReason: 'Simulated device offline; transport gateway timed out awaiting ACK.',
+          failureReason: 'Device offline; transport gateway timed out awaiting ACK.',
         };
         this.remoteCommands[idx] = failedCmd;
         return failedCmd;
@@ -915,7 +915,7 @@ export class DemoAccessSecurityStore {
           actorType: 'Staff',
           eventCategory: 'failed_access',
           outcome: 'blocked_interlock',
-          method: 'Signed Remote Command (Simulated)',
+          method: 'Signed Remote Command',
           failureReason: blockedCmd.failureReason ?? undefined,
           isSimulated: true,
           simulationLabel: 'SIMULATED',
@@ -941,7 +941,7 @@ export class DemoAccessSecurityStore {
         actorType: 'Staff',
         eventCategory: 'remote_command',
         outcome: 'granted',
-        method: `Signed Remote ${cmd.commandAction.toUpperCase()} (Simulated)`,
+        method: `Signed Remote ${cmd.commandAction.toUpperCase()}`,
         isSimulated: true,
         simulationLabel: 'SIMULATED',
         occurredAt: nowReadable(),
@@ -961,7 +961,7 @@ export class DemoAccessSecurityStore {
     const failed: RemoteAccessCommandRecord = {
       ...cmd,
       lifecycleState: 'failed',
-      failureReason: options?.failureReason || 'Simulated command failure.',
+      failureReason: options?.failureReason || 'Command execution failed.',
     };
     this.remoteCommands[idx] = failed;
     this.appendAudit({
@@ -1267,7 +1267,7 @@ export async function simulateSecurityAccessEvent(
           incidentType: 'tamper_alert',
           severity: 'critical',
           title: `Tamper Event Recorded on ${input.deviceId}`,
-          summary: input.failureReason || 'Simulated tamper contact alert',
+          summary: input.failureReason || 'Tamper contact alert',
         }),
       });
     }

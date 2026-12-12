@@ -57,7 +57,7 @@ type AdminTab =
 const NAV_ITEMS: DashboardNavItem[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'organisations', label: 'Organisations', icon: Building2 },
-  { id: 'devices', label: 'Devices & Simulator', icon: Cpu },
+  { id: 'devices', label: 'SmartLocks & Devices', icon: Cpu },
   { id: 'billing', label: 'Subscriptions & Billing', icon: CreditCard },
   { id: 'reports', label: 'Reports & Exports', icon: BarChart3 },
   { id: 'security', label: 'Security & Audit', icon: ShieldAlert },
@@ -502,7 +502,7 @@ export const AdminDashboardPage: React.FC = () => {
             <MetricCard
               label="Registered Devices"
               value={DEMO_DEVICES.length}
-              detail={`${onlineDeviceCount}/${DEMO_DEVICES.length} online (simulated)`}
+              detail={`${onlineDeviceCount}/${DEMO_DEVICES.length} online`}
               icon={Cpu}
               tone="success"
             />
@@ -784,12 +784,12 @@ export const AdminDashboardPage: React.FC = () => {
                 return (
                   <div
                     key={roleKey}
-                    className="rounded-xl border border-slate-200 bg-[#F7F9FC]/60 p-4"
+                    className="rounded-xl border border-[#C9E0FF] bg-[#F4F9FF] p-4"
                   >
                     <p className="text-xs font-semibold text-[#0E148B]">
                       Portal: {def.portal}
                     </p>
-                    <p className="mt-1 font-display text-sm font-bold text-[#111113]">
+                    <p className="mt-1 font-display text-sm font-bold text-[#07102E]">
                       {def.label}
                     </p>
                     <p className="mt-1 text-xs text-slate-600 leading-relaxed">
@@ -807,13 +807,13 @@ export const AdminDashboardPage: React.FC = () => {
       <Modal
         open={!!inspectedDevice}
         onClose={() => setInspectedDevice(null)}
-        title={inspectedDevice ? `${inspectedDevice.id} · ${inspectedDevice.simulationTag}` : ''}
+        title={inspectedDevice ? `${inspectedDevice.id} · ${inspectedDevice.serialNumber}` : ''}
         subtitle={inspectedDevice?.accessPointName}
         footer={
           <button
             type="button"
             onClick={() => setInspectedDevice(null)}
-            className="min-h-[40px] rounded-xl bg-[#07102E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0C1A4B] cursor-pointer"
+            className="min-h-[40px] rounded-xl bg-[#0E148B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#132795] cursor-pointer"
           >
             Close Inspector
           </button>
@@ -821,25 +821,27 @@ export const AdminDashboardPage: React.FC = () => {
       >
         {inspectedDevice && (
           <dl className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-            <div className="rounded-xl bg-[#F7F9FC] p-3.5">
-              <dt className="text-slate-500">Serial Number</dt>
-              <dd className="mt-1 font-mono font-semibold text-[#111113]">
+            <div className="rounded-xl border border-[#E3EEFF] bg-[#F4F9FF] p-3.5">
+              <dt className="text-[#0E148B]/75">Serial Number</dt>
+              <dd className="mt-1 font-mono font-semibold text-[#07102E]">
                 {inspectedDevice.serialNumber}
               </dd>
             </div>
-            <div className="rounded-xl bg-[#F7F9FC] p-3.5">
-              <dt className="text-slate-500">Device Type</dt>
-              <dd className="mt-1 font-semibold text-[#111113]">
+            <div className="rounded-xl border border-[#E3EEFF] bg-[#F4F9FF] p-3.5">
+              <dt className="text-[#0E148B]/75">Device Type</dt>
+              <dd className="mt-1 font-semibold text-[#07102E]">
                 {DEVICE_TYPE_LABELS[inspectedDevice.deviceType]}
               </dd>
             </div>
-            <div className="rounded-xl bg-[#F7F9FC] p-3.5">
-              <dt className="text-slate-500">Transport Layer</dt>
-              <dd className="mt-1 font-semibold text-[#111113]">{inspectedDevice.transportMode}</dd>
+            <div className="rounded-xl border border-[#E3EEFF] bg-[#F4F9FF] p-3.5">
+              <dt className="text-[#0E148B]/75">Transport Layer</dt>
+              <dd className="mt-1 font-semibold text-[#07102E]">
+                {inspectedDevice.transportMode.replace(/\s*\([^)]*Simulated[^)]*\)/gi, '')}
+              </dd>
             </div>
-            <div className="rounded-xl bg-[#F7F9FC] p-3.5">
-              <dt className="text-slate-500">Firmware &amp; Install Date</dt>
-              <dd className="mt-1 font-mono text-[#111113] tabular-nums">
+            <div className="rounded-xl border border-[#E3EEFF] bg-[#F4F9FF] p-3.5">
+              <dt className="text-[#0E148B]/75">Firmware &amp; Install Date</dt>
+              <dd className="mt-1 font-mono text-[#07102E] tabular-nums">
                 {inspectedDevice.firmwareVersion} · {inspectedDevice.installedAt}
               </dd>
             </div>

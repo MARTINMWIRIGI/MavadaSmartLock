@@ -145,7 +145,6 @@ export const OperationalReportsWorkspace: React.FC<OperationalReportsWorkspacePr
           { header: 'Battery %', accessor: (d) => d.batteryPercent ?? 'Mains' },
           { header: 'Firmware', accessor: (d) => d.firmwareVersion },
           { header: 'Maintenance', accessor: (d) => d.maintenanceStatus ?? 'operational' },
-          { header: 'Simulation Tag', accessor: (d) => d.simulationTag },
         ],
         bundle.deviceRows
       );
@@ -175,7 +174,6 @@ export const OperationalReportsWorkspace: React.FC<OperationalReportsWorkspacePr
           { header: 'Actor Type', accessor: (e) => e.actorType },
           { header: 'Outcome', accessor: (e) => e.outcome },
           { header: 'Method', accessor: (e) => e.method },
-          { header: 'Simulation', accessor: (e) => e.simulationLabel },
         ],
         bundle.accessRows
       );
@@ -339,7 +337,7 @@ export const OperationalReportsWorkspace: React.FC<OperationalReportsWorkspacePr
         <div>
           <p className="font-mono font-semibold text-slate-900">{d.id}</p>
           <p className="text-xs text-slate-500">
-            {DEVICE_TYPE_LABELS[d.deviceType]} · {d.simulationTag}
+            {DEVICE_TYPE_LABELS[d.deviceType]}
           </p>
         </div>
       ),
@@ -536,7 +534,7 @@ export const OperationalReportsWorkspace: React.FC<OperationalReportsWorkspacePr
               <MetricCard
                 label="Devices in Scope"
                 value={bundle.deviceRows.length}
-                detail="All simulated hardware tagged SIMULATED"
+                detail="Registered access controllers"
               />
               <MetricCard
                 label="Estates Tracked"
@@ -572,7 +570,7 @@ export const OperationalReportsWorkspace: React.FC<OperationalReportsWorkspacePr
 
             {activeReport === 'devices' && (
               <SectionCard
-                title="SmartLock Fleet & Health Report (Simulated Hardware)"
+                title="SmartLock Fleet & Health Report"
                 description="Inventory, connectivity, battery levels, and maintenance status across device categories."
                 noPadding
               >
@@ -600,7 +598,7 @@ export const OperationalReportsWorkspace: React.FC<OperationalReportsWorkspacePr
 
             {activeReport === 'access_history' && (
               <SectionCard
-                title="Access History Report (Simulated Events)"
+                title="Access History Report"
                 description={`Filtered unified access, remote command, and denial events (${startDate} → ${endDate}).`}
                 noPadding
               >
@@ -620,7 +618,7 @@ export const OperationalReportsWorkspace: React.FC<OperationalReportsWorkspacePr
                             {evt.actorName} ({evt.actorType}) · {evt.accessPointName}
                           </p>
                           <p className="text-xs text-slate-500">
-                            {evt.deviceId} · {evt.method} · {evt.simulationLabel}
+                            {evt.deviceId} · {evt.method}
                           </p>
                         </div>
                         <div className="text-xs sm:text-right">
@@ -639,7 +637,7 @@ export const OperationalReportsWorkspace: React.FC<OperationalReportsWorkspacePr
             {activeReport === 'visitors' && (
               <SectionCard
                 title="Visitor Pass & Gate Check-In Report"
-                description={`${bundle.visitorInvitations.length} invitations · ${bundle.visitorEvents.length} simulated check-in events`}
+                description={`${bundle.visitorInvitations.length} invitations · ${bundle.visitorEvents.length} check-in events`}
                 noPadding
               >
                 <div className="divide-y divide-slate-100">

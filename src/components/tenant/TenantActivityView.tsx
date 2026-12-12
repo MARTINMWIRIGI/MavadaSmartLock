@@ -59,8 +59,8 @@ export const TenantActivityView: React.FC<TenantActivityViewProps> = ({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h1 className="font-display text-xl font-bold text-[#0A192F]">{copy.activity.title}</h1>
+      <div className="rounded-2xl border border-[#C9E0FF] bg-white p-5 shadow-sm">
+        <h1 className="font-display text-xl font-bold text-[#07102E]">{copy.activity.title}</h1>
         <p className="mt-1 text-sm text-slate-600">{copy.activity.subtitle}</p>
 
         {/* Date Filter Buttons */}
@@ -79,8 +79,8 @@ export const TenantActivityView: React.FC<TenantActivityViewProps> = ({
               onClick={() => setDateFilter(key)}
               className={`min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                 dateFilter === key
-                  ? 'bg-[#0A192F] text-white'
-                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                  ? 'bg-[#0E148B] text-white shadow-xs'
+                  : 'border border-[#C9E0FF] bg-[#EFF6FF] text-[#0E148B] hover:bg-[#DCEBFF]'
               }`}
             >
               {label}
@@ -101,10 +101,10 @@ export const TenantActivityView: React.FC<TenantActivityViewProps> = ({
               key={key}
               type="button"
               onClick={() => setPersonFilter(key)}
-              className={`min-h-[40px] rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              className={`min-h-[40px] rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                 personFilter === key
-                  ? 'bg-sky-100 text-sky-900 font-semibold border border-sky-200'
-                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  ? 'border border-[#19AEFD]/60 bg-[#DCEBFF] text-[#0E148B]'
+                  : 'border border-[#C9E0FF] bg-white text-slate-600 hover:bg-[#F4F9FF]'
               }`}
             >
               {label}
@@ -114,23 +114,23 @@ export const TenantActivityView: React.FC<TenantActivityViewProps> = ({
       </div>
 
       {/* Access Timeline */}
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className="rounded-2xl border border-[#C9E0FF] bg-white shadow-sm">
         {accessHistory.length === 0 ? (
           <div className="px-6 py-12 text-center space-y-2">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-700">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#0E148B]">
               <History className="h-6 w-6" aria-hidden="true" />
             </div>
-            <h2 className="font-display text-base font-semibold text-[#0A192F]">
+            <h2 className="font-display text-base font-semibold text-[#07102E]">
               {copy.activity.emptyTitle}
             </h2>
             <p className="mx-auto max-w-sm text-sm text-slate-500">{copy.activity.emptyBody}</p>
           </div>
         ) : filteredEvents.length === 0 ? (
           <div className="px-6 py-12 text-center space-y-2">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-600">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#0E148B]">
               <History className="h-6 w-6" aria-hidden="true" />
             </div>
-            <h2 className="font-display text-base font-semibold text-[#0A192F]">
+            <h2 className="font-display text-base font-semibold text-[#07102E]">
               {copy.activity.emptyTitle}
             </h2>
             <p className="mx-auto max-w-sm text-sm text-slate-500">
@@ -138,7 +138,7 @@ export const TenantActivityView: React.FC<TenantActivityViewProps> = ({
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[#E3EEFF]">
             {filteredEvents.map((evt) => {
               const friendly = formatFriendlyActivityDescription(evt.outcome, evt.actorName, lang);
               const isLocked = evt.outcome.toLowerCase().includes('locked') && !evt.outcome.toLowerCase().includes('unlocked');
@@ -155,8 +155,8 @@ export const TenantActivityView: React.FC<TenantActivityViewProps> = ({
                         friendly.isDenied
                           ? 'bg-red-50 text-red-700'
                           : isLocked
-                          ? 'bg-slate-100 text-[#0A192F]'
-                          : 'bg-emerald-50 text-emerald-700'
+                          ? 'bg-[#EFF6FF] text-[#0E148B]'
+                          : 'bg-[#E9F9EC] text-[#048A1A]'
                       }`}
                     >
                       {friendly.isDenied ? (
@@ -170,7 +170,7 @@ export const TenantActivityView: React.FC<TenantActivityViewProps> = ({
                       )}
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-900">{friendly.headline}</p>
+                      <p className="text-sm font-semibold text-[#07102E]">{friendly.headline}</p>
                       <p className="mt-0.5 text-xs text-slate-600">{evt.accessPointName}</p>
                       <p className="mt-0.5 text-xs text-slate-500">{evt.method}</p>
                     </div>

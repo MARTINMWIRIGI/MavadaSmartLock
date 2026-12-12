@@ -52,23 +52,23 @@ export const Modal: React.FC<ModalProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.22, ease: MAVADA_EASE }}
-            className={`relative z-10 flex max-h-[90vh] w-full flex-col rounded-t-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-2xl ${maxWidthClass}`}
+            className={`relative z-10 flex max-h-[90vh] w-full flex-col rounded-t-2xl border border-[#C9E0FF] bg-white shadow-2xl sm:rounded-2xl ${maxWidthClass}`}
           >
-            <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
+            <div className="flex items-start justify-between gap-4 border-b border-[#E3EEFF] bg-[#F7FBFF]/75 px-6 py-4 sm:rounded-t-2xl">
               <div>
                 <h2
                   id="modal-title"
-                  className="font-display text-base font-semibold tracking-tight text-[#111113]"
+                  className="font-display text-base font-bold tracking-tight text-[#07102E]"
                 >
                   {title}
                 </h2>
-                {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+                {subtitle && <p className="mt-0.5 text-xs text-slate-600">{subtitle}</p>}
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#111113] cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded-xl text-[#0E148B]/75 transition-colors hover:bg-[#EFF6FF] hover:text-[#0E148B] cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -77,7 +77,7 @@ export const Modal: React.FC<ModalProps> = ({
             <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
 
             {footer && (
-              <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 bg-[#F7F9FC] px-6 py-3.5 sm:rounded-b-2xl">
+              <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#E3EEFF] bg-[#F4F9FF] px-6 py-3.5 sm:rounded-b-2xl">
                 {footer}
               </div>
             )}

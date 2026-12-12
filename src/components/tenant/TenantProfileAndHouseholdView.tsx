@@ -203,18 +203,18 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
   return (
     <div className="space-y-5">
       {/* Resident Identity Header */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-[#C9E0FF] bg-white p-5 shadow-sm">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#0A192F] font-display text-lg font-bold text-white">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#07102E] to-[#0E148B] font-display text-lg font-bold text-white shadow-sm">
               {getInitials(profile.fullName)}
             </div>
             <div className="min-w-0">
-              <h1 className="truncate font-display text-xl font-bold text-[#0A192F]">
+              <h1 className="truncate font-display text-xl font-bold text-[#07102E]">
                 {profile.fullName}
               </h1>
               <p className="truncate text-sm text-slate-600">{profile.email}</p>
-              <p className="mt-0.5 text-xs font-medium text-sky-700">
+              <p className="mt-0.5 text-xs font-semibold text-[#0E148B]">
                 {estate?.name ?? 'Residence'} · {unit?.unitCode ?? 'Assigned Unit'}
               </p>
             </div>
@@ -236,8 +236,8 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
         {/* Left Column */}
         <div className="lg:col-span-6 space-y-5">
           {/* Personal Information (Editable) */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="font-display text-base font-semibold text-[#0A192F]">
+          <section className="rounded-2xl border border-[#C9E0FF] bg-white p-5 shadow-sm">
+            <h2 className="font-display text-base font-bold text-[#07102E]">
               {copy.profile.personalDetailsTitle}
             </h2>
             <form onSubmit={handleSaveProfile} className="mt-4 space-y-4">
@@ -246,7 +246,7 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
                 label={copy.profile.emailLabel}
                 hint={copy.profile.emailReadOnlyHint}
               >
-                <TextInput id="tp-email" value={profile.email} disabled className="bg-slate-50" />
+                <TextInput id="tp-email" value={profile.email} disabled className="bg-[#F4F9FF]" />
               </FormField>
 
               <FormField id="tp-name" label={copy.profile.fullNameLabel}>
@@ -278,7 +278,7 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
               <button
                 type="submit"
                 disabled={savingProfile}
-                className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#0A192F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#112645] disabled:opacity-60 cursor-pointer sm:w-auto"
+                className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#0E148B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#132795] disabled:opacity-60 cursor-pointer sm:w-auto"
               >
                 {savingProfile ? copy.profile.savingProfileBtn : copy.profile.saveProfileBtn}
               </button>
@@ -286,37 +286,43 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
           </section>
 
           {/* Home & Lease Details */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="font-display text-base font-semibold text-[#0A192F]">
+          <section className="rounded-2xl border border-[#C9E0FF] bg-white p-5 shadow-sm">
+            <h2 className="font-display text-base font-bold text-[#07102E]">
               {copy.profile.propertyInfoTitle}
             </h2>
             <dl className="mt-4 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-              <div className="rounded-xl bg-slate-50 p-3.5">
-                <dt className="text-slate-500">{copy.home.propertyLabel}</dt>
-                <dd className="mt-1 font-semibold text-slate-900">
+              <div className="rounded-xl border border-[#E3EEFF] bg-[#F4F9FF] p-3.5">
+                <dt className="text-[#0E148B]/75">{copy.home.propertyLabel}</dt>
+                <dd className="mt-1 font-semibold text-[#07102E]">
                   {estate ? `${estate.name} · ${estate.location}` : organisation.name}
                 </dd>
               </div>
-              <div className="rounded-xl bg-slate-50 p-3.5">
-                <dt className="text-slate-500">{copy.home.unitLabel}</dt>
-                <dd className="mt-1 font-semibold text-slate-900">
-                  {unit ? `${unit.unitCode} (${building?.name ?? 'Block'})` : 'Unassigned'}
+              <div className="rounded-xl border border-[#E3EEFF] bg-[#F4F9FF] p-3.5">
+                <dt className="text-[#0E148B]/75">{copy.home.unitLabel}</dt>
+                <dd className="mt-1 font-semibold text-[#07102E]">
+                  {unit
+                    ? `${unit.unitCode}${
+                        unit.unitLayout || unit.unitType
+                          ? ` · ${unit.unitLayout ?? unit.unitType}`
+                          : ''
+                      } (${building?.name ?? 'Block'})`
+                    : 'Unassigned'}
                 </dd>
               </div>
-              <div className="rounded-xl bg-slate-50 p-3.5">
-                <dt className="text-slate-500">{copy.profile.leaseLabel}</dt>
-                <dd className="mt-1 font-mono tabular-nums text-slate-900">
+              <div className="rounded-xl border border-[#E3EEFF] bg-[#F4F9FF] p-3.5">
+                <dt className="text-[#0E148B]/75">{copy.profile.leaseLabel}</dt>
+                <dd className="mt-1 font-mono tabular-nums text-[#07102E]">
                   {profile.leaseStart && profile.leaseEnd
                     ? `${profile.leaseStart} → ${profile.leaseEnd}`
                     : 'Active'}
                 </dd>
               </div>
-              <div className="rounded-xl bg-slate-50 p-3.5">
-                <dt className="text-slate-500">{copy.access.statusCardTitle}</dt>
+              <div className="rounded-xl border border-[#E3EEFF] bg-[#F4F9FF] p-3.5">
+                <dt className="text-[#0E148B]/75">{copy.access.statusCardTitle}</dt>
                 <dd
                   className={`mt-1 font-semibold capitalize ${
                     profile.accessStatus === 'active'
-                      ? 'text-emerald-700'
+                      ? 'text-[#048A1A]'
                       : profile.accessStatus === 'suspended'
                       ? 'text-amber-700'
                       : 'text-red-700'
@@ -330,8 +336,8 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
                 </dd>
               </div>
             </dl>
-            <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
-              <Building2 className="h-4 w-4 text-slate-400 shrink-0" aria-hidden="true" />
+            <div className="mt-4 flex items-center gap-2 border-t border-[#E3EEFF] pt-3 text-xs text-slate-600">
+              <Building2 className="h-4 w-4 text-[#0E148B] shrink-0" aria-hidden="true" />
               <span>
                 {organisation.name} · {organisation.primaryContact}
                 {floor ? ` · ${floor.label}` : ''}
@@ -343,30 +349,30 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
         {/* Right Column */}
         <div className="lg:col-span-6 space-y-5">
           {/* Household & Domestic Staff */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="font-display text-base font-semibold text-[#0A192F]">
+          <section className="rounded-2xl border border-[#C9E0FF] bg-white p-5 shadow-sm">
+            <h2 className="font-display text-base font-bold text-[#07102E]">
               {copy.profile.householdTitle}
             </h2>
             <p className="mt-1 text-xs text-slate-500">{copy.profile.householdDesc}</p>
 
             <div className="mt-4 space-y-4">
               {householdMembers.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-slate-200 px-4 py-4 text-xs text-slate-500">
+                <p className="rounded-xl border border-dashed border-[#B6D8FF] bg-[#F6FAFF] px-4 py-4 text-xs text-slate-500">
                   {copy.profile.householdEmpty}
                 </p>
               ) : (
-                <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+                <div className="divide-y divide-[#E3EEFF] rounded-xl border border-[#C9E0FF]">
                   {householdMembers.map((member) => (
                     <div
                       key={member.id}
                       className="flex items-center justify-between gap-3 px-4 py-3 text-xs"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E6F4FF] text-[#0E148B]">
                           <Users className="h-4 w-4" aria-hidden="true" />
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate font-semibold text-slate-900">{member.fullName}</p>
+                          <p className="truncate font-semibold text-[#07102E]">{member.fullName}</p>
                           <p className="text-slate-500">
                             {member.relationship}
                             {member.phone ? ` · ${member.phone}` : ''}
@@ -386,7 +392,7 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
                 </div>
               )}
 
-              <form onSubmit={handleAddHousehold} className="space-y-3 border-t border-slate-100 pt-4">
+              <form onSubmit={handleAddHousehold} className="space-y-3 border-t border-[#E3EEFF] pt-4">
                 {hhError && (
                   <p role="alert" className="text-xs font-medium text-red-700">
                     {hhError}
@@ -415,7 +421,7 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
                 <button
                   type="submit"
                   disabled={addingHh || profile.accessStatus !== 'active'}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-sky-700 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-60 cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#0E148B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#132795] disabled:opacity-60 cursor-pointer"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   <span>
@@ -427,13 +433,13 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
           </section>
 
           {/* Language Toggle */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <section className="rounded-2xl border border-[#C9E0FF] bg-white p-5 shadow-sm">
             <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E6F4FF] text-[#0E148B]">
                 <Globe className="h-5 w-5" aria-hidden="true" />
               </span>
               <div className="flex-1">
-                <h2 className="font-display text-base font-semibold text-[#0A192F]">
+                <h2 className="font-display text-base font-bold text-[#07102E]">
                   {copy.profile.languageTitle}
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500">{copy.profile.languageDesc}</p>
@@ -443,8 +449,8 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
                     onClick={() => onChangeLanguage('en')}
                     className={`min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                       lang === 'en'
-                        ? 'bg-[#0A192F] text-white'
-                        : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                        ? 'bg-[#0E148B] text-white'
+                        : 'border border-[#C9E0FF] bg-[#EFF6FF] text-[#0E148B] hover:bg-[#DCEBFF]'
                     }`}
                   >
                     English
@@ -454,8 +460,8 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
                     onClick={() => onChangeLanguage('sw')}
                     className={`min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                       lang === 'sw'
-                        ? 'bg-[#0A192F] text-white'
-                        : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                        ? 'bg-[#0E148B] text-white'
+                        : 'border border-[#C9E0FF] bg-[#EFF6FF] text-[#0E148B] hover:bg-[#DCEBFF]'
                     }`}
                   >
                     Kiswahili
@@ -466,12 +472,12 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
           </section>
 
           {/* Notifications, Help, Security & Privacy */}
-          <section className="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 shadow-sm">
+          <section className="rounded-2xl border border-[#C9E0FF] bg-white divide-y divide-[#E3EEFF] shadow-sm">
             <div className="flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center">
               <div className="flex items-start gap-3">
-                <Bell className="h-5 w-5 text-sky-700 shrink-0 mt-0.5" aria-hidden="true" />
+                <Bell className="h-5 w-5 text-[#0E148B] shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <h3 className="font-display text-sm font-semibold text-[#0A192F]">
+                  <h3 className="font-display text-sm font-bold text-[#07102E]">
                     {copy.profile.notificationsTitle}
                   </h3>
                   <p className="mt-0.5 text-xs text-slate-500">{copy.profile.notificationsDesc}</p>
@@ -480,7 +486,7 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
               <button
                 type="button"
                 onClick={onOpenNotifications}
-                className="min-h-[44px] shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer"
+                className="min-h-[44px] shrink-0 rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] px-4 py-2 text-xs font-semibold text-[#0E148B] hover:bg-[#DCEBFF] cursor-pointer"
               >
                 {copy.profile.manageNotificationsBtn}
               </button>
@@ -488,9 +494,9 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
 
             <div className="flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center">
               <div className="flex items-start gap-3">
-                <LifeBuoy className="h-5 w-5 text-sky-700 shrink-0 mt-0.5" aria-hidden="true" />
+                <LifeBuoy className="h-5 w-5 text-[#0E148B] shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <h3 className="font-display text-sm font-semibold text-[#0A192F]">
+                  <h3 className="font-display text-sm font-bold text-[#07102E]">
                     {copy.profile.helpTitle}
                   </h3>
                   <p className="mt-0.5 text-xs text-slate-500">{copy.profile.helpDesc}</p>
@@ -499,16 +505,16 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
               <button
                 type="button"
                 onClick={onOpenSupport}
-                className="min-h-[44px] shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer"
+                className="min-h-[44px] shrink-0 rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] px-4 py-2 text-xs font-semibold text-[#0E148B] hover:bg-[#DCEBFF] cursor-pointer"
               >
                 {copy.profile.openSupportBtn}
               </button>
             </div>
 
             <div className="flex items-start gap-3 p-5">
-              <ShieldCheck className="h-5 w-5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
+              <ShieldCheck className="h-5 w-5 text-[#048A1A] shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <h3 className="font-display text-sm font-semibold text-[#0A192F]">
+                <h3 className="font-display text-sm font-bold text-[#07102E]">
                   {copy.profile.securityTitle}
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-500">{copy.profile.securityDesc}</p>
@@ -517,9 +523,9 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
 
             <div className="flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center">
               <div className="flex items-start gap-3">
-                <FileText className="h-5 w-5 text-slate-600 shrink-0 mt-0.5" aria-hidden="true" />
+                <FileText className="h-5 w-5 text-[#0E148B] shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <h3 className="font-display text-sm font-semibold text-[#0A192F]">
+                  <h3 className="font-display text-sm font-bold text-[#07102E]">
                     {copy.profile.privacyTitle}
                   </h3>
                 </div>
@@ -527,7 +533,7 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
               <button
                 type="button"
                 onClick={() => setPrivacyOpen(true)}
-                className="min-h-[44px] shrink-0 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
+                className="min-h-[44px] shrink-0 rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] px-4 py-2 text-xs font-semibold text-[#0E148B] hover:bg-[#DCEBFF] cursor-pointer"
               >
                 {copy.profile.privacyBtn}
               </button>
@@ -535,9 +541,9 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
 
             <div className="flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center">
               <div className="flex items-start gap-3">
-                <Smartphone className="h-5 w-5 text-sky-700 shrink-0 mt-0.5" aria-hidden="true" />
+                <Smartphone className="h-5 w-5 text-[#0E148B] shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="text-xs text-slate-600">
-                  <p className="font-display text-sm font-semibold text-[#0A192F]">
+                  <p className="font-display text-sm font-bold text-[#07102E]">
                     Mavada SmartLock Mobile App
                   </p>
                   <p className="mt-0.5">
@@ -563,7 +569,7 @@ export const TenantProfileAndHouseholdView: React.FC<TenantProfileAndHouseholdVi
           <button
             type="button"
             onClick={() => setPrivacyOpen(false)}
-            className="min-h-[44px] rounded-xl bg-[#0A192F] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+            className="min-h-[44px] rounded-xl bg-[#0E148B] px-5 py-2 text-xs font-semibold text-white hover:bg-[#132795] cursor-pointer"
           >
             {copy.states.done}
           </button>

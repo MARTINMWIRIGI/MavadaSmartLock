@@ -5,7 +5,7 @@
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Mavada Technologies Official Brand Palette (Sampled from Official Logo) */
+  /* Mavada Technologies Official Brand Palette (Sampled from Attached Logo) */
   --color-mavada-navy-950: #050B21;
   --color-mavada-navy-900: #07102E;
   --color-mavada-navy-800: #0C1A4B;
@@ -13,6 +13,8 @@
   --color-mavada-royal: #132795;
   --color-mavada-cyan: #19AEFD;
   --color-mavada-cyan-light: #1ACCFC;
+  --color-mavada-ice: #EFF6FF;
+  --color-mavada-ice-border: #C9E0FF;
   --color-mavada-green: #03B624;
   --color-mavada-green-dark: #048A1A;
   --color-mavada-ink: #111113;
@@ -27,13 +29,13 @@
   --mavada-navy: #07102E;
   --mavada-navy-elevated: #0C1A4B;
   --mavada-royal: #0E148B;
-  --mavada-royal-hover: #0A0F6E;
+  --mavada-royal-hover: #132795;
   --mavada-cyan: #19AEFD;
   --mavada-green: #03B624;
   --mavada-green-text: #048A1A;
-  --mavada-canvas: #F7F9FC;
+  --mavada-canvas: #F2F7FF;
   --mavada-surface: #FFFFFF;
-  --mavada-border: #E2E8F0;
+  --mavada-border: #C9E0FF;
   --mavada-ink: #111113;
   --ease-mavada: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -65,18 +67,18 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Subtle architectural grid background for hero and login showcase */
+/* Soft blue architectural grid background for hero and portal backdrops */
 .mavada-arch-grid {
   background-image:
-    linear-gradient(to right, rgba(14, 20, 139, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(14, 20, 139, 0.045) 1px, transparent 1px);
+    linear-gradient(to right, rgba(14, 20, 139, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(25, 174, 253, 0.06) 1px, transparent 1px);
   background-size: 40px 40px;
 }
 
 .mavada-navy-grid {
   background-image:
-    linear-gradient(to right, rgba(25, 174, 253, 0.07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(25, 174, 253, 0.07) 1px, transparent 1px);
+    linear-gradient(to right, rgba(25, 174, 253, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(25, 174, 253, 0.1) 1px, transparent 1px);
   background-size: 36px 36px;
 }
 

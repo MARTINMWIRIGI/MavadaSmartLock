@@ -87,7 +87,7 @@ export const ManagementDashboardPage: React.FC = () => {
   const [visitorPasses, setVisitorPasses] = useState<VisitorPass[]>(DEMO_VISITOR_PASSES);
   const [visitorModalOpen, setVisitorModalOpen] = useState(false);
   const [visitorName, setVisitorName] = useState('');
-  const [visitorUnit, setVisitorUnit] = useState('Unit B-402');
+  const [visitorUnit, setVisitorUnit] = useState('Unit B');
   const [visitorScope, setVisitorScope] = useState('Pedestrian Gate + Block B Lobby');
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -645,7 +645,7 @@ export const ManagementDashboardPage: React.FC = () => {
                 <div key={inv.id} className="px-5 py-4 space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-mono font-semibold text-[#111113]">
-                      PIN: {inv.pinCode} (Simulated)
+                      PIN: {inv.pinCode}
                     </span>
                     <span
                       className={`font-semibold capitalize ${
@@ -679,14 +679,14 @@ export const ManagementDashboardPage: React.FC = () => {
                         );
                         notify({
                           tone: res.allowed ? 'success' : 'warning',
-                          title: res.allowed ? 'Gate Check-In Simulated' : 'Gate Entry Blocked',
+                          title: res.allowed ? 'Gate Check-In Recorded' : 'Gate Entry Blocked',
                           message: `${inv.visitorName}: ${res.outcome}`,
                         });
                         void refreshWorkspace();
                       }}
                       className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-[#111113] hover:bg-slate-50 cursor-pointer"
                     >
-                      Simulate Gate Event
+                      Record Gate Check-In
                     </button>
                     {inv.status === 'active' && (
                       <button
@@ -725,7 +725,7 @@ export const ManagementDashboardPage: React.FC = () => {
             </div>
           </SectionCard>
 
-          <SectionCard title="Access Event History (Simulated)" noPadding>
+          <SectionCard title="Access Event History" noPadding>
             <div className="divide-y divide-slate-100">
               {orgVisitorsAndEvents.events.map((evt) => (
                 <div key={evt.id} className="px-5 py-4">

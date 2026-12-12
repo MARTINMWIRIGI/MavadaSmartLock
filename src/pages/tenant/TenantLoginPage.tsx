@@ -114,7 +114,7 @@ export const TenantLoginPage: React.FC = () => {
       accentTone="green"
       headerAction={<PWAInstallButton variant="subtle" />}
     >
-      <div className="mb-5 flex items-center gap-1 rounded-xl bg-slate-100 p-1 w-fit">
+      <div className="mb-5 flex items-center gap-1 rounded-xl border border-[#C9E0FF] bg-[#EFF6FF] p-1 w-fit">
         <button
           type="button"
           onClick={() => {
@@ -123,8 +123,8 @@ export const TenantLoginPage: React.FC = () => {
           }}
           className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
             mode === 'login'
-              ? 'bg-white text-[#111113] shadow-xs'
-              : 'text-slate-600 hover:text-[#111113]'
+              ? 'bg-white text-[#0E148B] shadow-xs'
+              : 'text-slate-600 hover:text-[#0E148B]'
           }`}
         >
           Sign In
@@ -137,8 +137,8 @@ export const TenantLoginPage: React.FC = () => {
           }}
           className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
             mode === 'register'
-              ? 'bg-white text-[#111113] shadow-xs'
-              : 'text-slate-600 hover:text-[#111113]'
+              ? 'bg-white text-[#0E148B] shadow-xs'
+              : 'text-slate-600 hover:text-[#0E148B]'
           }`}
         >
           Register Tenant
@@ -245,14 +245,14 @@ export const TenantLoginPage: React.FC = () => {
       </form>
 
       {!supabaseEnabled && (
-        <div className="mt-6 border-t border-slate-200 pt-5">
+        <div className="mt-6 border-t border-[#E3EEFF] pt-5">
           <p className="text-xs text-slate-500">
             Preview Access ({DEMO_USERS.tenant.fullName} · {DEMO_USERS.tenant.title})
           </p>
           <button
             type="button"
             onClick={handleDemoSignIn}
-            className="mt-2.5 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border border-slate-300 bg-[#F7F9FC] px-4 py-3 text-sm font-semibold text-[#111113] transition-colors hover:bg-slate-100 cursor-pointer"
+            className="mt-2.5 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] px-4 py-3 text-sm font-semibold text-[#0E148B] transition-colors hover:bg-[#DCEBFF] cursor-pointer"
           >
             Continue as Resident (Demo)
           </button>

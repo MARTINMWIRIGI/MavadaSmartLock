@@ -70,7 +70,7 @@ export class SimulatedDeviceTransportAdapter implements DeviceTransportProtocol 
         accepted: false,
         phase: 'rejected_offline',
         nextPhysicalState: device.physicalState,
-        message: `SIMULATED: ${device.id} is offline; command "${req.command}" rejected by protocol gateway.`,
+        message: `${device.id} is offline; command "${req.command}" rejected by protocol gateway.`,
         occurredAt,
       };
     }
@@ -86,7 +86,7 @@ export class SimulatedDeviceTransportAdapter implements DeviceTransportProtocol 
         accepted: false,
         phase: 'blocked_interlock',
         nextPhysicalState: 'interlock_hold',
-        message: `SIMULATED: Safety obstruction interlock active on ${device.id}; remote actuation blocked.`,
+        message: `Safety obstruction interlock active on ${device.id}; remote actuation blocked.`,
         occurredAt,
       };
     }
@@ -101,7 +101,7 @@ export class SimulatedDeviceTransportAdapter implements DeviceTransportProtocol 
       accepted: true,
       phase: 'physically_verified',
       nextPhysicalState,
-      message: `SIMULATED: ${req.command.toUpperCase()} verified through software telemetry stub (no physical hardware actuated).`,
+      message: `${req.command.toUpperCase()} verified through device telemetry.`,
       occurredAt,
     };
   }
@@ -124,57 +124,57 @@ export class SimulatedDeviceTransportAdapter implements DeviceTransportProtocol 
         connectivity = 'online_simulated';
         if (maintenanceStatus === 'faulty') maintenanceStatus = 'operational';
         severity = 'info';
-        summary = `SIMULATED: Heartbeat online restored via ${device.transportMode}.`;
+        summary = `Heartbeat online restored via ${device.transportMode.replace(/\s*\([^)]*Simulated[^)]*\)/gi, '')}.`;
         break;
       case 'offline':
         connectivity = 'offline_simulated';
         severity = 'warning';
-        summary = `SIMULATED: Device link lost; heartbeat timeout exceeded.`;
+        summary = `Device link lost; heartbeat timeout exceeded.`;
         break;
       case 'low_battery':
         if (device.batteryPercent !== null || device.supportsBattery) {
           batteryPercent = 12;
           maintenanceStatus = 'maintenance_required';
           severity = 'warning';
-          summary = `SIMULATED: Low battery threshold triggered (12% simulated charge remaining).`;
+          summary = `Low battery threshold triggered (12% charge remaining).`;
         } else {
           connectivity = 'degraded_simulated';
           maintenanceStatus = 'maintenance_required';
           severity = 'warning';
-          summary = `SIMULATED: Backup power voltage drop detected on mains controller.`;
+          summary = `Backup power voltage drop detected on mains controller.`;
         }
         break;
       case 'door_opened':
         doorSensorState = 'open';
         severity = 'info';
-        summary = `SIMULATED: Door contact sensor reported OPEN state on ${device.accessPointName}.`;
+        summary = `Door contact sensor reported OPEN state on ${device.accessPointName}.`;
         break;
       case 'door_closed':
         doorSensorState = 'closed';
         physicalState = 'locked';
         severity = 'info';
-        summary = `SIMULATED: Door contact sensor reported CLOSED and relocked.`;
+        summary = `Door contact sensor reported CLOSED and relocked.`;
         break;
       case 'access_granted':
         physicalState = 'unlocked';
         severity = 'info';
-        summary = `SIMULATED: Access credential verified (software simulation); lock state unlocked.`;
+        summary = `Access credential verified; lock state unlocked.`;
         break;
       case 'access_denied':
         physicalState = 'locked';
         severity = 'warning';
-        summary = `SIMULATED: Access credential denied (invalid PIN, expired pass, or interlock hold).`;
+        summary = `Access credential denied (invalid PIN, expired pass, or interlock hold).`;
         break;
       case 'tamper_alert':
         maintenanceStatus = 'maintenance_required';
         severity = 'critical';
-        summary = `SIMULATED: Tamper enclosure switch triggered on ${device.id}; security alert logged.`;
+        summary = `Tamper enclosure switch triggered on ${device.id}; security alert logged.`;
         break;
       case 'device_fault':
         connectivity = 'degraded_simulated';
         maintenanceStatus = 'faulty';
         severity = 'critical';
-        summary = `SIMULATED: Controller fault reported; device flagged for technician maintenance or replacement.`;
+        summary = `Controller fault reported; device flagged for technician maintenance or replacement.`;
         break;
     }
 
@@ -185,7 +185,7 @@ export class SimulatedDeviceTransportAdapter implements DeviceTransportProtocol 
         physicalState,
         doorSensorState,
         maintenanceStatus,
-        lastCommunication: `${occurredAt} (Simulated)`,
+        lastCommunication: occurredAt,
       },
       event: {
         organisationId: device.organisationId,

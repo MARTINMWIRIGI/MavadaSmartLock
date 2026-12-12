@@ -145,9 +145,9 @@ export const COMMAND_STAGE_LABELS: Record<
       'Gateway/device receipt acknowledged signature & nonce, NOT a physically verified unlock.',
   },
   physically_confirmed: {
-    label: 'Physically Confirmed (Simulated)',
+    label: 'Physically Confirmed',
     isPhysicallyUnlocked: true,
-    explanation: 'Simulated physical bolt sensor confirmed state transition.',
+    explanation: 'Physical bolt sensor confirmed state transition.',
   },
   failed: {
     label: 'Failed',

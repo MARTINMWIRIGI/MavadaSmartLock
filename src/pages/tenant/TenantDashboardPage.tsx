@@ -1,17 +1,23 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Bell,
   CheckCheck,
+  Globe,
   History,
   Home,
   KeyRound,
+  LifeBuoy,
+  LogOut,
+  Menu,
   SlidersHorizontal,
   User,
   Users,
   WifiOff,
+  X,
 } from 'lucide-react';
 import { BrandMark } from '../../components/common/BrandMark';
-import { DemoBanner } from '../../components/common/DemoBanner';
+import { MAVADA_EASE, TabContentTransition } from '../../components/motion/MotionPrimitives';
 import { TenantAccessView } from '../../components/tenant/TenantAccessView';
 import { TenantActivityView } from '../../components/tenant/TenantActivityView';
 import { TenantHomeView, type TenantNavTab } from '../../components/tenant/TenantHomeView';
@@ -72,6 +78,7 @@ export const TenantDashboardPage: React.FC = () => {
   );
 
   const [activeTab, setActiveTab] = useState<TenantNavTab>('home');
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [lang, setLang] = useState<TenantLanguage>(() => getSavedTenantLanguage());
   const copy = TENANT_COPY[lang];
 
@@ -106,6 +113,15 @@ export const TenantDashboardPage: React.FC = () => {
       window.removeEventListener('offline', handleOffline);
     };
   }, []);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [drawerOpen]);
 
   const handleLanguageChange = (nextLang: TenantLanguage) => {
     setLang(nextLang);
@@ -182,7 +198,6 @@ export const TenantDashboardPage: React.FC = () => {
               : lang === 'sw'
               ? `${device.accessPointName} imefungwa`
               : `${device.accessPointName} locked`,
-          message: copy.home.simulatedNotice,
         });
       } else {
         notify({
@@ -238,7 +253,11 @@ export const TenantDashboardPage: React.FC = () => {
   const tenantAccessActive = workspace.profile.accessStatus === 'active';
   const firstName = getFirstName(workspace.profile.fullName);
 
-  const navItems: { id: TenantNavTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  const navItems: {
+    id: TenantNavTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[] = [
     { id: 'home', label: copy.nav.home, icon: Home },
     { id: 'activity', label: copy.nav.activity, icon: History },
     { id: 'visitors', label: copy.nav.visitors, icon: Users },
@@ -246,38 +265,34 @@ export const TenantDashboardPage: React.FC = () => {
     { id: 'profile', label: copy.nav.profile, icon: User },
   ];
 
+  const activeNavTitle =
+    navItems.find((i) => i.id === activeTab)?.label ?? copy.nav.home;
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col pb-24 md:pb-10">
-      {/* Compact Sticky Consumer Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+    <div className="min-h-screen bg-[#F2F7FF] text-[#111113] flex flex-col pb-10">
+      {/* Compact Blue-Themed Header with Hamburger Menu */}
+      <header className="sticky top-0 z-30 border-b border-[#C9E0FF] bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex h-15 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
-            <BrandMark />
-            <span className="hidden lg:inline text-xs font-medium text-slate-500 truncate">
-              {copy.header.greeting(firstName)}
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Open navigation menu"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] text-[#0E148B] transition-colors hover:bg-[#DCEBFF] cursor-pointer"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('home')}
+              className="text-left cursor-pointer"
+            >
+              <BrandMark size="sm" />
+            </button>
+            <span className="hidden md:inline-block border-l border-[#C9E0FF] pl-3 text-xs font-semibold text-[#0E148B] truncate">
+              {activeNavTitle}
             </span>
           </div>
-
-          {/* Desktop 5-Tab Navigation */}
-          <nav
-            aria-label="Tenant portal sections"
-            className="hidden md:flex items-center gap-5 text-sm font-medium text-slate-600"
-          >
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`py-3.5 transition-colors cursor-pointer whitespace-nowrap ${
-                  activeTab === item.id
-                    ? 'text-[#0A192F] font-bold border-b-2 border-[#0A192F]'
-                    : 'hover:text-slate-900'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
 
           {/* Header Actions */}
           <div className="flex items-center gap-2 shrink-0">
@@ -285,7 +300,7 @@ export const TenantDashboardPage: React.FC = () => {
               type="button"
               onClick={() => handleLanguageChange(lang === 'en' ? 'sw' : 'en')}
               aria-label="Switch language"
-              className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-[#0A192F] hover:bg-slate-100 cursor-pointer"
+              className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] px-2.5 text-xs font-bold text-[#0E148B] hover:bg-[#DCEBFF] cursor-pointer"
             >
               {lang === 'en' ? 'SW' : 'EN'}
             </button>
@@ -297,11 +312,11 @@ export const TenantDashboardPage: React.FC = () => {
                 setNotificationsOpen(true);
               }}
               aria-label={`${copy.header.notificationsLabel} (${unreadNotifications})`}
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#B6D8FF] bg-white text-[#0E148B] hover:bg-[#EFF6FF] cursor-pointer"
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
               {unreadNotifications > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-sky-600 px-1 text-[10px] font-bold text-white tabular-nums">
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#19AEFD] px-1 text-[10px] font-bold text-[#07102E] tabular-nums">
                   {unreadNotifications}
                 </span>
               )}
@@ -311,7 +326,7 @@ export const TenantDashboardPage: React.FC = () => {
               type="button"
               onClick={() => setActiveTab('profile')}
               aria-label={copy.nav.profile}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#0A192F] text-xs font-bold text-white hover:bg-[#112645] cursor-pointer"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#07102E] to-[#0E148B] text-xs font-bold text-white shadow-xs hover:opacity-95 cursor-pointer"
             >
               {getInitials(workspace.profile.fullName)}
             </button>
@@ -319,18 +334,184 @@ export const TenantDashboardPage: React.FC = () => {
         </div>
       </header>
 
-      <DemoBanner compact />
+      {/* Slide-out Blue Hamburger Navigation Drawer (All Screen Sizes) */}
+      <AnimatePresence>
+        {drawerOpen && (
+          <div className="fixed inset-0 z-50 flex">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              className="fixed inset-0 bg-[#050B21]/65 backdrop-blur-xs"
+              onClick={() => setDrawerOpen(false)}
+            />
+            <motion.aside
+              aria-label="Tenant portal navigation"
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ duration: 0.24, ease: MAVADA_EASE }}
+              className="relative z-10 flex w-80 max-w-[86vw] flex-col bg-gradient-to-b from-[#07102E] via-[#0B1B5E] to-[#0E148B] text-white shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-white/12 px-5 py-4">
+                <div>
+                  <BrandMark tone="light" size="sm" />
+                  <p className="mt-1 text-[11px] font-semibold text-[#19AEFD]">
+                    Resident Access Portal
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/8 text-white hover:bg-white/15 cursor-pointer"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
 
-      <main className="flex-1 px-4 py-4 sm:px-6 sm:py-6">
-        <div className="mx-auto max-w-5xl space-y-5">
-          {/* Greeting Row on Mobile / Tablet */}
-          <div className="flex items-center justify-between md:hidden">
+              {/* Resident Unit Card inside Drawer */}
+              <div className="mx-4 mt-4 rounded-2xl border border-[#19AEFD]/30 bg-white/10 p-3.5 backdrop-blur-xs">
+                <p className="text-[11px] font-semibold text-[#19AEFD]">
+                  {workspace.estate?.name ?? 'Assigned Residence'}
+                </p>
+                <p className="mt-0.5 font-display text-sm font-bold text-white">
+                  {workspace.unit?.unitCode ?? 'Resident Unit'} · {firstName}
+                </p>
+                <p className="mt-0.5 truncate text-[11px] text-sky-100/80">
+                  {workspace.profile.email}
+                </p>
+              </div>
+
+              <nav className="flex-1 space-y-1.5 overflow-y-auto px-3.5 py-4">
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveTab(item.id);
+                        setDrawerOpen(false);
+                      }}
+                      className={`flex w-full min-h-[46px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#19AEFD]/22 text-white ring-1 ring-[#19AEFD]/60 shadow-xs'
+                          : 'text-sky-100/85 hover:bg-white/10 hover:text-white'
+                      }`}
+                    >
+                      <Icon
+                        className={`h-4 w-4 shrink-0 ${
+                          active ? 'text-[#19AEFD]' : 'text-sky-200/80'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{item.label}</span>
+                      {item.id === 'visitors' && activeVisitorCount > 0 && (
+                        <span className="ml-auto font-mono text-xs text-[#19AEFD] tabular-nums">
+                          {activeVisitorCount}
+                        </span>
+                      )}
+                      {active && item.id !== 'visitors' && (
+                        <span
+                          className="ml-auto h-2 w-2 rounded-full bg-[#03B624]"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+
+                <div className="my-3 border-t border-white/12 pt-3 space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDrawerOpen(false);
+                      setNotifModalTab('inbox');
+                      setNotificationsOpen(true);
+                    }}
+                    className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-white/12 bg-white/6 px-3.5 py-2 text-xs font-semibold text-sky-100 hover:bg-white/12 cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <Bell className="h-4 w-4 text-[#19AEFD]" aria-hidden="true" />
+                      <span>{copy.header.notificationsLabel}</span>
+                    </span>
+                    {unreadNotifications > 0 && (
+                      <span className="font-mono text-xs font-bold text-[#19AEFD] tabular-nums">
+                        {unreadNotifications}
+                      </span>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDrawerOpen(false);
+                      setSupportOpen(true);
+                    }}
+                    className="flex w-full min-h-[44px] items-center gap-2.5 rounded-xl border border-white/12 bg-white/6 px-3.5 py-2 text-xs font-semibold text-sky-100 hover:bg-white/12 cursor-pointer"
+                  >
+                    <LifeBuoy className="h-4 w-4 text-[#19AEFD]" aria-hidden="true" />
+                    <span>{copy.profile.helpTitle}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleLanguageChange(lang === 'en' ? 'sw' : 'en')}
+                    className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-white/12 bg-white/6 px-3.5 py-2 text-xs font-semibold text-sky-100 hover:bg-white/12 cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <Globe className="h-4 w-4 text-[#19AEFD]" aria-hidden="true" />
+                      <span>{copy.profile.languageTitle}</span>
+                    </span>
+                    <span className="font-mono text-xs text-[#19AEFD]">
+                      {lang === 'en' ? 'EN → SW' : 'SW → EN'}
+                    </span>
+                  </button>
+                </div>
+              </nav>
+
+              <div className="border-t border-white/12 p-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    void signOut();
+                  }}
+                  className="flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 text-xs font-semibold text-white hover:bg-white/18 cursor-pointer"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  <span>{copy.profile.logoutBtn}</span>
+                </button>
+                <p className="mt-2.5 text-center text-[10px] font-medium text-sky-200/75">
+                  By Mavada Technologies
+                </p>
+              </div>
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <main className="flex-1 px-4 py-5 sm:px-6 sm:py-6">
+        <div className="mx-auto max-w-6xl space-y-5">
+          {/* Greeting Card on Mobile / Tablet */}
+          <div className="flex items-center justify-between rounded-2xl border border-[#C9E0FF] bg-white px-4 py-3 shadow-2xs md:hidden">
             <div>
-              <p className="font-display text-lg font-bold text-[#0A192F]">
+              <p className="font-display text-base font-bold text-[#07102E]">
                 {copy.header.greeting(firstName)}
               </p>
-              <p className="text-xs text-slate-500">{copy.brandTagline}</p>
+              <p className="text-xs text-[#0E148B]/80">{copy.brandTagline}</p>
             </div>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#EFF6FF] px-3 text-xs font-semibold text-[#0E148B] border border-[#B6D8FF] cursor-pointer"
+            >
+              <Menu className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Menu</span>
+            </button>
           </div>
 
           {/* Offline Internet Banner */}
@@ -350,7 +531,7 @@ export const TenantDashboardPage: React.FC = () => {
           {/* Session Expired / Auth Failure Recovery Card */}
           {isSessionExpired ? (
             <section className="rounded-2xl border border-red-200 bg-white p-6 text-center shadow-sm space-y-3">
-              <h2 className="font-display text-lg font-bold text-[#0A192F]">
+              <h2 className="font-display text-lg font-bold text-[#07102E]">
                 {copy.states.sessionExpiredTitle}
               </h2>
               <p className="mx-auto max-w-md text-sm text-slate-600">
@@ -359,7 +540,7 @@ export const TenantDashboardPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void signOut()}
-                className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#0A192F] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#112645] cursor-pointer"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#0E148B] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#132795] cursor-pointer"
               >
                 {copy.states.reSignIn}
               </button>
@@ -374,123 +555,99 @@ export const TenantDashboardPage: React.FC = () => {
             )
           )}
 
-          {/* Active Screen */}
-          {activeTab === 'home' && (
-            <TenantHomeView
-              lang={lang}
-              copy={copy}
-              profile={workspace.profile}
-              estate={workspace.estate}
-              unit={workspace.unit}
-              buildingName={workspace.building?.name}
-              assignedDevices={workspace.assignedDevices}
-              accessPoints={workspace.accessPoints}
-              accessHistory={workspace.accessHistory}
-              unreadAlertsCount={unreadNotifications}
-              activeVisitorCount={activeVisitorCount}
-              isInternetOnline={isInternetOnline}
-              refreshing={loading}
-              inFlightDeviceId={inFlightDeviceId}
-              pendingLockAction={pendingLockAction}
-              onRefreshStatus={refreshWorkspace}
-              onRequestLockAction={handleLockAction}
-              onNavigateTab={setActiveTab}
-              onOpenSupport={() => setSupportOpen(true)}
-              onOpenNotifications={() => {
-                setNotifModalTab('inbox');
-                setNotificationsOpen(true);
-              }}
-            />
-          )}
+          {/* Active Screen with Smooth Transition */}
+          <TabContentTransition tabKey={activeTab}>
+            {activeTab === 'home' && (
+              <TenantHomeView
+                lang={lang}
+                copy={copy}
+                profile={workspace.profile}
+                estate={workspace.estate}
+                unit={workspace.unit}
+                buildingName={workspace.building?.name}
+                assignedDevices={workspace.assignedDevices}
+                accessPoints={workspace.accessPoints}
+                accessHistory={workspace.accessHistory}
+                unreadAlertsCount={unreadNotifications}
+                activeVisitorCount={activeVisitorCount}
+                isInternetOnline={isInternetOnline}
+                refreshing={loading}
+                inFlightDeviceId={inFlightDeviceId}
+                pendingLockAction={pendingLockAction}
+                onRefreshStatus={refreshWorkspace}
+                onRequestLockAction={handleLockAction}
+                onNavigateTab={setActiveTab}
+                onOpenSupport={() => setSupportOpen(true)}
+                onOpenNotifications={() => {
+                  setNotifModalTab('inbox');
+                  setNotificationsOpen(true);
+                }}
+              />
+            )}
 
-          {activeTab === 'activity' && (
-            <TenantActivityView
-              lang={lang}
-              copy={copy}
-              accessHistory={workspace.accessHistory}
-            />
-          )}
+            {activeTab === 'activity' && (
+              <TenantActivityView
+                lang={lang}
+                copy={copy}
+                accessHistory={workspace.accessHistory}
+              />
+            )}
 
-          {activeTab === 'visitors' && (
-            <VisitorManagementView
-              lang={lang}
-              copy={copy}
-              invitations={workspace.visitorInvitations}
-              accessEvents={workspace.accessHistory}
-              accessPoints={workspace.accessPoints}
-              estate={workspace.estate}
-              unit={workspace.unit}
-              userEmail={user?.email}
-              tenantAccessActive={tenantAccessActive}
-              authCtx={authCtx}
-              onRefresh={refreshWorkspace}
-              onNotify={notify}
-            />
-          )}
+            {activeTab === 'visitors' && (
+              <VisitorManagementView
+                lang={lang}
+                copy={copy}
+                invitations={workspace.visitorInvitations}
+                accessEvents={workspace.accessHistory}
+                accessPoints={workspace.accessPoints}
+                estate={workspace.estate}
+                unit={workspace.unit}
+                userEmail={user?.email}
+                tenantAccessActive={tenantAccessActive}
+                authCtx={authCtx}
+                onRefresh={refreshWorkspace}
+                onNotify={notify}
+              />
+            )}
 
-          {activeTab === 'access' && (
-            <TenantAccessView
-              copy={copy}
-              profile={workspace.profile}
-              assignedDevices={workspace.assignedDevices}
-              accessPoints={workspace.accessPoints}
-              activeVisitorCount={activeVisitorCount}
-              onNavigateVisitors={() => setActiveTab('visitors')}
-              onRequestEstateSetup={handleOpenSupportWithPreset}
-            />
-          )}
+            {activeTab === 'access' && (
+              <TenantAccessView
+                copy={copy}
+                profile={workspace.profile}
+                assignedDevices={workspace.assignedDevices}
+                accessPoints={workspace.accessPoints}
+                activeVisitorCount={activeVisitorCount}
+                onNavigateVisitors={() => setActiveTab('visitors')}
+                onRequestEstateSetup={handleOpenSupportWithPreset}
+              />
+            )}
 
-          {activeTab === 'profile' && (
-            <TenantProfileAndHouseholdView
-              lang={lang}
-              copy={copy}
-              onChangeLanguage={handleLanguageChange}
-              profile={workspace.profile}
-              organisation={workspace.organisation}
-              estate={workspace.estate}
-              building={workspace.building}
-              floor={workspace.floor}
-              unit={workspace.unit}
-              householdMembers={workspace.householdMembers}
-              authCtx={authCtx}
-              onRefresh={refreshWorkspace}
-              onNotify={notify}
-              onOpenNotifications={() => {
-                setNotifModalTab('preferences');
-                setNotificationsOpen(true);
-              }}
-              onOpenSupport={() => setSupportOpen(true)}
-              onSignOut={signOut}
-            />
-          )}
+            {activeTab === 'profile' && (
+              <TenantProfileAndHouseholdView
+                lang={lang}
+                copy={copy}
+                onChangeLanguage={handleLanguageChange}
+                profile={workspace.profile}
+                organisation={workspace.organisation}
+                estate={workspace.estate}
+                building={workspace.building}
+                floor={workspace.floor}
+                unit={workspace.unit}
+                householdMembers={workspace.householdMembers}
+                authCtx={authCtx}
+                onRefresh={refreshWorkspace}
+                onNotify={notify}
+                onOpenNotifications={() => {
+                  setNotifModalTab('preferences');
+                  setNotificationsOpen(true);
+                }}
+                onOpenSupport={() => setSupportOpen(true)}
+                onSignOut={signOut}
+              />
+            )}
+          </TabContentTransition>
         </div>
       </main>
-
-      {/* Mobile 5-Tab Bottom App Navigation */}
-      <nav
-        aria-label="Mobile tenant navigation"
-        className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md pb-safe md:hidden"
-      >
-        <div className="grid h-16 grid-cols-5 items-center">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`flex min-h-[48px] flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
-                  active ? 'text-[#0A192F] font-bold' : 'text-slate-500'
-                }`}
-              >
-                <Icon className="h-5 w-5" aria-hidden="true" />
-                <span className="text-[11px] leading-none">{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
 
       {/* Help, Maintenance & Support Modal */}
       <Modal
@@ -530,7 +687,7 @@ export const TenantDashboardPage: React.FC = () => {
                 type="button"
                 onClick={() => void handleMarkAllRead()}
                 disabled={unreadNotifications === 0}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#B6D8FF] bg-white px-3.5 py-2 text-xs font-semibold text-[#0E148B] hover:bg-[#EFF6FF] disabled:opacity-50 cursor-pointer"
               >
                 <CheckCheck className="h-4 w-4" aria-hidden="true" />
                 <span>{copy.states.markAllRead}</span>
@@ -541,7 +698,7 @@ export const TenantDashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setNotificationsOpen(false)}
-              className="min-h-[44px] rounded-xl bg-[#0A192F] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+              className="min-h-[44px] rounded-xl bg-[#0E148B] px-5 py-2 text-xs font-semibold text-white hover:bg-[#132795] cursor-pointer"
             >
               {copy.states.done}
             </button>
@@ -549,12 +706,12 @@ export const TenantDashboardPage: React.FC = () => {
         }
       >
         <div className="space-y-4">
-          <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1 w-fit">
+          <div className="flex items-center gap-1 rounded-xl bg-[#EFF6FF] p-1 w-fit border border-[#C9E0FF]">
             <button
               type="button"
               onClick={() => setNotifModalTab('inbox')}
               className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
-                notifModalTab === 'inbox' ? 'bg-white text-[#0A192F] shadow-sm' : 'text-slate-600'
+                notifModalTab === 'inbox' ? 'bg-white text-[#0E148B] shadow-sm' : 'text-slate-600'
               }`}
             >
               <Bell className="h-3.5 w-3.5" aria-hidden="true" />
@@ -567,7 +724,7 @@ export const TenantDashboardPage: React.FC = () => {
               onClick={() => setNotifModalTab('preferences')}
               className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
                 notifModalTab === 'preferences'
-                  ? 'bg-white text-[#0A192F] shadow-sm'
+                  ? 'bg-white text-[#0E148B] shadow-sm'
                   : 'text-slate-600'
               }`}
             >
@@ -579,13 +736,13 @@ export const TenantDashboardPage: React.FC = () => {
           {notifModalTab === 'inbox' ? (
             workspace.notifications.length === 0 ? (
               <div className="py-8 text-center space-y-1.5">
-                <p className="text-sm font-semibold text-[#0A192F]">
+                <p className="text-sm font-semibold text-[#07102E]">
                   {copy.states.noNotificationsTitle}
                 </p>
                 <p className="text-xs text-slate-500">{copy.states.noNotificationsBody}</p>
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#E3EEFF]">
                 {workspace.notifications.map((notif) => (
                   <div
                     key={notif.id}
@@ -593,7 +750,7 @@ export const TenantDashboardPage: React.FC = () => {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-xs font-semibold text-slate-900">{notif.title}</p>
+                        <p className="text-xs font-semibold text-[#07102E]">{notif.title}</p>
                         <p className="mt-1 text-xs text-slate-600">{notif.message}</p>
                         <p className="mt-1 font-mono text-[11px] tabular-nums text-slate-400">
                           {notif.createdAt.slice(0, 16).replace('T', ' ')}
@@ -603,7 +760,7 @@ export const TenantDashboardPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => void handleMarkRead(notif.id)}
-                          className="min-h-[36px] shrink-0 text-xs font-semibold text-sky-700 hover:text-sky-800 cursor-pointer"
+                          className="min-h-[36px] shrink-0 text-xs font-semibold text-[#0E148B] hover:text-[#132795] cursor-pointer"
                         >
                           {copy.states.markRead}
                         </button>
@@ -635,7 +792,7 @@ export const TenantDashboardPage: React.FC = () => {
                 }}
                 className="space-y-4"
               >
-                <div className="space-y-2 rounded-xl border border-slate-200 p-3.5 text-xs">
+                <div className="space-y-2 rounded-xl border border-[#C9E0FF] p-3.5 text-xs">
                   <label className="flex min-h-[38px] items-center justify-between py-1 cursor-pointer">
                     <span>In-App Resident Alerts</span>
                     <input
@@ -644,7 +801,7 @@ export const TenantDashboardPage: React.FC = () => {
                       onChange={(e) =>
                         setNotifPrefs({ ...notifPrefs, inAppEnabled: e.target.checked })
                       }
-                      className="h-4 w-4 rounded border-slate-300"
+                      className="h-4 w-4 rounded border-[#B6D8FF]"
                     />
                   </label>
                   <label className="flex min-h-[38px] items-center justify-between py-1 cursor-pointer">
@@ -655,7 +812,7 @@ export const TenantDashboardPage: React.FC = () => {
                       onChange={(e) =>
                         setNotifPrefs({ ...notifPrefs, emailDigestEnabled: e.target.checked })
                       }
-                      className="h-4 w-4 rounded border-slate-300"
+                      className="h-4 w-4 rounded border-[#B6D8FF]"
                     />
                   </label>
                 </div>
@@ -673,7 +830,7 @@ export const TenantDashboardPage: React.FC = () => {
                   ).map(([catKey, catLabel]) => (
                     <label
                       key={catKey}
-                      className="flex min-h-[40px] items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-700 cursor-pointer"
+                      className="flex min-h-[40px] items-center justify-between rounded-xl bg-[#EFF6FF] px-3 py-2 text-xs text-[#07102E] cursor-pointer"
                     >
                       <span>{catLabel}</span>
                       <input
@@ -688,7 +845,7 @@ export const TenantDashboardPage: React.FC = () => {
                             },
                           })
                         }
-                        className="h-4 w-4 rounded border-slate-300"
+                        className="h-4 w-4 rounded border-[#B6D8FF]"
                       />
                     </label>
                   ))}
@@ -706,7 +863,7 @@ export const TenantDashboardPage: React.FC = () => {
                       onChange={(e) =>
                         setNotifPrefs({ ...notifPrefs, quietHoursStart: e.target.value })
                       }
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2"
+                      className="mt-1 w-full rounded-xl border border-[#C9E0FF] px-3 py-2"
                     />
                   </div>
                   <div>
@@ -720,7 +877,7 @@ export const TenantDashboardPage: React.FC = () => {
                       onChange={(e) =>
                         setNotifPrefs({ ...notifPrefs, quietHoursEnd: e.target.value })
                       }
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2"
+                      className="mt-1 w-full rounded-xl border border-[#C9E0FF] px-3 py-2"
                     />
                   </div>
                 </div>
@@ -729,7 +886,7 @@ export const TenantDashboardPage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={savingNotifPrefs}
-                    className="min-h-[44px] rounded-xl bg-[#0A192F] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                    className="min-h-[44px] rounded-xl bg-[#0E148B] px-5 py-2 text-xs font-semibold text-white hover:bg-[#132795] cursor-pointer"
                   >
                     {savingNotifPrefs ? 'Saving...' : 'Save Preferences'}
                   </button>

@@ -152,7 +152,12 @@ export class DemoTenantStore {
     const building = unit ? DEMO_BUILDINGS.find((b) => b.id === unit.buildingId) ?? null : null;
     const floor = unit ? DEMO_FLOORS.find((f) => f.id === unit.floorId) ?? null : null;
 
-    const accessPoints = this.getPermittedAccessPoints(profile);
+    const accessPoints = this.getPermittedAccessPoints(profile).sort((a, b) => {
+      const aOwnUnit = a.unitId === unit?.id ? 0 : 1;
+      const bOwnUnit = b.unitId === unit?.id ? 0 : 1;
+      return aOwnUnit - bOwnUnit;
+    });
+    const apOrder = new Map(accessPoints.map((a, index) => [a.id, index]));
     const apIds = new Set(accessPoints.map((a) => a.id));
     const assignedDevices: SmartLockDevice[] = Array.from(this.deviceMap.values())
       .filter(
@@ -161,6 +166,11 @@ export class DemoTenantStore {
           d.accessPointId !== null &&
           apIds.has(d.accessPointId) &&
           d.commissioningStatus !== 'decommissioned'
+      )
+      .sort(
+        (a, b) =>
+          (apOrder.get(a.accessPointId ?? '') ?? 999) -
+          (apOrder.get(b.accessPointId ?? '') ?? 999)
       )
       .map((d) => ({ ...d }));
 
@@ -421,18 +431,18 @@ export class DemoTenantStore {
     const untilMs = new Date(inv.validUntil).getTime();
 
     let allowed = true;
-    let outcome = 'Simulated Entry Granted';
+    let outcome = 'Entry Granted';
 
     if (inv.status === 'revoked') {
       allowed = false;
-      outcome = 'Denied — Invitation Revoked (Simulated)';
+      outcome = 'Denied — Invitation Revoked';
     } else if (inv.status === 'expired' || (!Number.isNaN(untilMs) && untilMs < nowMs)) {
       allowed = false;
-      outcome = 'Denied — Invitation Expired (Simulated)';
+      outcome = 'Denied — Invitation Expired';
       this.visitorInvitations[idx] = { ...inv, status: 'expired' };
     } else if (!Number.isNaN(fromMs) && fromMs > nowMs) {
       allowed = false;
-      outcome = 'Denied — Before Access Start Window (Simulated)';
+      outcome = 'Denied — Before Access Start Window';
     }
 
     const event: VisitorAccessEvent = {
@@ -446,7 +456,7 @@ export class DemoTenantStore {
       actorName: inv.visitorName,
       actorType: 'Visitor',
       outcome,
-      method: 'Temporary Visitor PIN (Simulated)',
+      method: 'Temporary Visitor PIN',
       isSimulated: true,
       occurredAt: formatNow(),
     };
@@ -457,7 +467,7 @@ export class DemoTenantStore {
       id: makeId('notif'),
       organisationId: inv.organisationId,
       tenantProfileId: inv.tenantProfileId,
-      title: allowed ? 'Visitor Access Recorded (Simulated)' : 'Visitor Access Blocked (Simulated)',
+      title: allowed ? 'Visitor Access Recorded' : 'Visitor Access Blocked',
       message: `${inv.visitorName} at ${apName}: ${outcome}.`,
       category: 'access',
       isRead: false,
@@ -485,8 +495,8 @@ export class DemoTenantStore {
       accessPointName: device.accessPointName,
       actorName: profile.fullName,
       actorType: 'Tenant',
-      outcome: 'Your door was unlocked (Simulated)',
-      method: 'Mavada Resident App (Simulated)',
+      outcome: 'Your door was unlocked',
+      method: 'Mavada Resident App',
       isSimulated: true,
       occurredAt: formatNow(),
     };
@@ -537,13 +547,13 @@ export class DemoTenantStore {
       ...device,
       physicalState: nextState,
       doorSensorState: action === 'unlock' ? 'open' : 'closed',
-      lastCommunication: `${nowLabel} (Simulated)`,
+      lastCommunication: nowLabel,
     });
 
     const outcome =
       action === 'unlock'
-        ? 'Your door was unlocked (Simulated)'
-        : 'Your door was locked (Simulated)';
+        ? 'Your door was unlocked'
+        : 'Your door was locked';
 
     this.accessEvents.unshift({
       id: makeId('va-evt'),
@@ -556,7 +566,7 @@ export class DemoTenantStore {
       actorName: profile.fullName,
       actorType: 'Tenant',
       outcome,
-      method: 'Mavada Resident App (Simulated)',
+      method: 'Mavada Resident App',
       isSimulated: true,
       occurredAt: nowLabel,
     });

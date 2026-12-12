@@ -18,8 +18,8 @@ export const BrandMark: React.FC<BrandMarkProps> = ({ tone = 'dark', size = 'md'
       <span
         className={`flex ${boxDim} shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-0.5 ${
           tone === 'light'
-            ? 'shadow-xs ring-1 ring-white/20'
-            : 'shadow-2xs ring-1 ring-slate-200/90'
+            ? 'shadow-xs ring-1 ring-[#19AEFD]/45'
+            : 'shadow-2xs ring-1 ring-[#B6D8FF]'
         }`}
       >
         <img
@@ -63,7 +63,7 @@ export const MavadaCorporateLogo: React.FC<MavadaCorporateLogoProps> = ({
   if (variant === 'card') {
     return (
       <div
-        className={`inline-flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2 shadow-xs ${className}`}
+        className={`inline-flex items-center gap-3 rounded-xl border border-[#B6D8FF] bg-white px-3.5 py-2 shadow-xs ${className}`}
       >
         <img
           src="/assets/aistudio/images__1__e2670960.jpeg"
@@ -72,10 +72,10 @@ export const MavadaCorporateLogo: React.FC<MavadaCorporateLogoProps> = ({
           className="h-11 w-11 shrink-0 rounded-md object-contain"
         />
         <div className="leading-tight">
-          <p className="font-display text-xs font-bold tracking-tight text-[#111113]">
+          <p className="font-display text-xs font-bold tracking-tight text-[#0E148B]">
             Mavada SmartLock
           </p>
-          <p className="text-[11px] font-medium text-[#048A1A]">
+          <p className="text-[11px] font-semibold text-[#048A1A]">
             By Mavada Technologies
           </p>
         </div>

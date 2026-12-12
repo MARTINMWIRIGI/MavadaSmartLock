@@ -146,7 +146,7 @@ export const TenantSupportRequestsView: React.FC<TenantSupportRequestsViewProps>
           <button
             type="button"
             onClick={() => openModal('maintenance')}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0A192F] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#112645] cursor-pointer whitespace-nowrap"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0E148B] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#132795] cursor-pointer whitespace-nowrap"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{lang === 'sw' ? 'Matengenezo Mapya' : 'New Maintenance'}</span>
@@ -158,19 +158,19 @@ export const TenantSupportRequestsView: React.FC<TenantSupportRequestsViewProps>
             No maintenance requests logged for {unit?.unitCode ?? 'your unit'}.
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[#E3EEFF]">
             {maintenanceRequests.map((req) => (
               <div key={req.id} className="px-5 py-4 space-y-1">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
-                    <Wrench className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+                    <Wrench className="h-3.5 w-3.5 text-[#0E148B]" aria-hidden="true" />
                     {req.category} · {req.priority === 'urgent' ? 'Urgent' : 'Normal'}
                   </span>
                   <span className={`font-semibold ${REQUEST_STATUS_COLOR[req.status]}`}>
                     {REQUEST_STATUS_LABELS[req.status]}
                   </span>
                 </div>
-                <p className="text-sm font-medium text-slate-900">{req.subject}</p>
+                <p className="text-sm font-medium text-[#07102E]">{req.subject}</p>
                 {req.details && <p className="text-xs text-slate-600">{req.details}</p>}
                 <p className="font-mono text-[11px] tabular-nums text-slate-400">
                   {req.createdAt.slice(0, 16).replace('T', ' ')}
@@ -193,7 +193,7 @@ export const TenantSupportRequestsView: React.FC<TenantSupportRequestsViewProps>
           <button
             type="button"
             onClick={() => openModal('support')}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] px-3.5 py-2 text-xs font-semibold text-[#0E148B] hover:bg-[#DCEBFF] cursor-pointer whitespace-nowrap"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{lang === 'sw' ? 'Ombi Jipya' : 'New Support Ticket'}</span>
@@ -205,19 +205,19 @@ export const TenantSupportRequestsView: React.FC<TenantSupportRequestsViewProps>
             No support requests submitted yet.
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[#E3EEFF]">
             {supportRequests.map((req) => (
               <div key={req.id} className="px-5 py-4 space-y-1">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
-                    <LifeBuoy className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+                    <LifeBuoy className="h-3.5 w-3.5 text-[#0E148B]" aria-hidden="true" />
                     {req.category}
                   </span>
                   <span className={`font-semibold ${REQUEST_STATUS_COLOR[req.status]}`}>
                     {REQUEST_STATUS_LABELS[req.status]}
                   </span>
                 </div>
-                <p className="text-sm font-medium text-slate-900">{req.subject}</p>
+                <p className="text-sm font-medium text-[#07102E]">{req.subject}</p>
                 {req.details && <p className="text-xs text-slate-600">{req.details}</p>}
                 <p className="font-mono text-[11px] tabular-nums text-slate-400">
                   {req.createdAt.slice(0, 16).replace('T', ' ')}
@@ -285,7 +285,7 @@ export const TenantSupportRequestsView: React.FC<TenantSupportRequestsViewProps>
               onChange={(e) => setSubject(e.target.value)}
               placeholder={
                 requestType === 'maintenance'
-                  ? 'e.g. Unit B-402 keypad backlight check'
+                  ? 'e.g. Unit B Main House Door keypad backlight check'
                   : 'e.g. Question about holiday guest parking'
               }
             />
@@ -303,14 +303,14 @@ export const TenantSupportRequestsView: React.FC<TenantSupportRequestsViewProps>
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 cursor-pointer"
+              className="min-h-[44px] rounded-xl border border-[#B6D8FF] bg-white px-4 py-2 text-xs font-medium text-[#0E148B] hover:bg-[#EFF6FF] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="min-h-[44px] rounded-xl bg-[#0A192F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#112645] disabled:opacity-60 cursor-pointer"
+              className="min-h-[44px] rounded-xl bg-[#0E148B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#132795] disabled:opacity-60 cursor-pointer"
             >
               {submitting ? 'Submitting...' : 'Submit Request'}
             </button>

@@ -20,22 +20,22 @@ export const SmartLockVisual: React.FC<SmartLockVisualProps> = ({ state }) => {
   const isInterlock = state === 'interlock';
 
   const outerRingClass = isUnlocked
-    ? 'border-emerald-200 bg-emerald-50/70'
+    ? 'border-[#03B624]/45 bg-[#ECFDF1]'
     : isOffline
-    ? 'border-red-200 bg-red-50/70'
+    ? 'border-red-200 bg-red-50/75'
     : isInterlock
-    ? 'border-amber-200 bg-amber-50/70'
+    ? 'border-amber-200 bg-amber-50/75'
     : isProcessing
-    ? 'border-sky-300 bg-sky-50/80'
-    : 'border-slate-200 bg-slate-50/90';
+    ? 'border-[#19AEFD] bg-[#E6F4FF]'
+    : 'border-[#B6D8FF] bg-[#EFF6FF]';
 
   const doorBodyClass = isUnlocked
-    ? 'bg-emerald-700 border-emerald-600'
+    ? 'bg-gradient-to-b from-[#04781A] to-[#03B624] border-[#03B624]'
     : isOffline
     ? 'bg-slate-600 border-slate-500'
     : isInterlock
     ? 'bg-amber-700 border-amber-600'
-    : 'bg-[#0A192F] border-[#1B365D]';
+    : 'bg-gradient-to-b from-[#07102E] to-[#0E148B] border-[#19AEFD]/60';
 
   return (
     <div className="relative mx-auto flex h-44 w-44 items-center justify-center select-none">
@@ -43,17 +43,17 @@ export const SmartLockVisual: React.FC<SmartLockVisualProps> = ({ state }) => {
       {isProcessing && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 rounded-full border-4 border-sky-200 border-t-sky-600 animate-spin"
+          className="absolute inset-0 rounded-full border-4 border-[#C9E0FF] border-t-[#19AEFD] animate-spin"
         />
       )}
 
       {/* Outer Halo Circle */}
       <div
-        className={`flex h-40 w-40 items-center justify-center rounded-full border-2 transition-colors duration-200 ${outerRingClass}`}
+        className={`flex h-40 w-40 items-center justify-center rounded-full border-2 shadow-inner transition-colors duration-200 ${outerRingClass}`}
       >
         {/* Smart Door & Lock Hardware Body */}
         <div
-          className={`relative flex h-28 w-20 flex-col items-center justify-between rounded-2xl border-2 px-3 py-3 shadow-sm transition-transform duration-200 ${doorBodyClass} ${
+          className={`relative flex h-28 w-20 flex-col items-center justify-between rounded-2xl border-2 px-3 py-3 shadow-md transition-transform duration-200 ${doorBodyClass} ${
             isProcessing ? 'scale-[0.97]' : 'scale-100'
           }`}
         >
@@ -62,12 +62,12 @@ export const SmartLockVisual: React.FC<SmartLockVisualProps> = ({ state }) => {
             <div
               className={`h-8 w-8 rounded-xl flex items-center justify-center transition-colors duration-200 ${
                 isUnlocked
-                  ? 'bg-emerald-500/25 text-emerald-100'
+                  ? 'bg-white/20 text-white'
                   : isOffline
                   ? 'bg-red-500/25 text-red-100'
                   : isInterlock
                   ? 'bg-amber-500/25 text-amber-100'
-                  : 'bg-sky-400/20 text-sky-200'
+                  : 'bg-[#19AEFD]/20 text-[#1ACCFC]'
               }`}
             >
               {isOffline ? (
@@ -85,7 +85,7 @@ export const SmartLockVisual: React.FC<SmartLockVisualProps> = ({ state }) => {
           {/* Horizontal Door Handle Latch */}
           <div className="relative flex w-full items-center justify-end pr-1">
             <div
-              className={`h-2 w-10 rounded-full bg-white/90 transition-transform duration-200 origin-right ${
+              className={`h-2 w-10 rounded-full bg-white/95 transition-transform duration-200 origin-right ${
                 isUnlocked ? '-rotate-12' : 'rotate-0'
               }`}
             />
@@ -94,11 +94,11 @@ export const SmartLockVisual: React.FC<SmartLockVisualProps> = ({ state }) => {
           {/* Bottom Confirmation Dot / Keyhole */}
           <div className="flex items-center justify-center">
             {isUnlocked ? (
-              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-400 text-[#0A192F]">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white text-[#048A1A]">
                 <Check className="h-3.5 w-3.5 stroke-[3]" aria-hidden="true" />
               </span>
             ) : (
-              <span className="h-2 w-2 rounded-full bg-white/35" />
+              <span className="h-2 w-2 rounded-full bg-[#19AEFD]/60" />
             )}
           </div>
 
@@ -107,10 +107,10 @@ export const SmartLockVisual: React.FC<SmartLockVisualProps> = ({ state }) => {
             aria-hidden="true"
             className={`absolute -right-2.5 top-1/2 -translate-y-1/2 h-3.5 rounded-r-md transition-all duration-200 ${
               isUnlocked
-                ? 'w-0 opacity-0 bg-emerald-400'
+                ? 'w-0 opacity-0 bg-[#03B624]'
                 : isOffline
                 ? 'w-2 opacity-60 bg-slate-400'
-                : 'w-2.5 opacity-100 bg-sky-400'
+                : 'w-2.5 opacity-100 bg-[#19AEFD]'
             }`}
           />
         </div>

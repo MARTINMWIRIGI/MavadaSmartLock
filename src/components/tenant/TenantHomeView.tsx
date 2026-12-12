@@ -165,8 +165,8 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
   const statusToneClass = useMemo(() => {
     if (!selectedDevice || isLockOffline) return 'text-red-700';
     if (isInterlockHold) return 'text-amber-700';
-    if (isDeviceInFlight) return 'text-sky-700';
-    return selectedDevice.physicalState === 'unlocked' ? 'text-emerald-700' : 'text-[#0A192F]';
+    if (isDeviceInFlight) return 'text-[#0E148B]';
+    return selectedDevice.physicalState === 'unlocked' ? 'text-[#048A1A]' : 'text-[#07102E]';
   }, [selectedDevice, isLockOffline, isInterlockHold, isDeviceInFlight]);
 
   const recentEvents = useMemo(() => accessHistory.slice(0, 3), [accessHistory]);
@@ -180,29 +180,42 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
 
   return (
     <div className="space-y-5 lg:space-y-6">
-      {/* Property & Residence Info Card */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      {/* Featured Mavada Blue Property & Residence Card */}
+      <section className="rounded-2xl border border-[#19AEFD]/35 bg-gradient-to-br from-[#07102E] via-[#0B1B5E] to-[#0E148B] p-4 text-white shadow-lg mavada-navy-grid sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-sky-700">{copy.home.propertyLabel}</p>
-            <h1 className="mt-0.5 truncate font-display text-lg font-bold text-[#0A192F] sm:text-xl">
-              {estate?.name ?? 'Assigned Residence'}
-            </h1>
-            <p className="mt-0.5 text-sm text-slate-600">
-              <span className="font-semibold text-slate-900">
-                {unit?.unitCode ?? 'Unit'}
-              </span>
-              {buildingName ? ` · ${buildingName}` : ''}
-            </p>
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="hidden h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 ring-1 ring-[#19AEFD]/50 shadow-sm sm:flex">
+              <img
+                src="/assets/aistudio/images__1__e2670960.jpeg"
+                alt="Mavada Technologies logo"
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-contain"
+              />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#19AEFD]">{copy.home.propertyLabel}</p>
+              <h1 className="mt-0.5 truncate font-display text-lg font-bold text-white sm:text-xl">
+                {estate?.name ?? 'Assigned Residence'}
+              </h1>
+              <p className="mt-0.5 text-sm text-sky-100/85">
+                <span className="font-semibold text-white">
+                  {unit?.unitCode ?? 'Unit'}
+                </span>
+                {(unit?.unitLayout || unit?.unitType)
+                  ? ` · ${unit?.unitLayout ?? unit?.unitType}`
+                  : ''}
+                {buildingName ? ` · ${buildingName}` : ''}
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
             {selectedDevice && (
-              <div className="inline-flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 border border-slate-200">
+              <div className="inline-flex items-center gap-2 rounded-xl border border-white/18 bg-white/12 px-3 py-2 text-xs font-semibold text-white backdrop-blur-xs">
                 {isLockOffline ? (
-                  <WifiOff className="h-3.5 w-3.5 text-red-600 shrink-0" aria-hidden="true" />
+                  <WifiOff className="h-3.5 w-3.5 text-red-300 shrink-0" aria-hidden="true" />
                 ) : (
-                  <Wifi className="h-3.5 w-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+                  <Wifi className="h-3.5 w-3.5 text-[#03B624] shrink-0" aria-hidden="true" />
                 )}
                 <span>
                   {isLockOffline ? copy.home.statusOffline : copy.home.statusOnline}
@@ -214,8 +227,8 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
 
         {/* Door Switcher when resident has > 1 door */}
         {assignedDevices.length > 1 && (
-          <div className="mt-4 border-t border-slate-100 pt-3.5">
-            <p className="mb-2 text-xs font-medium text-slate-500">{copy.home.switchDoor}</p>
+          <div className="mt-4 border-t border-white/15 pt-3.5">
+            <p className="mb-2 text-xs font-medium text-sky-200/85">{copy.home.switchDoor}</p>
             <div className="flex flex-wrap gap-2">
               {assignedDevices.map((dev) => {
                 const active = dev.id === selectedDevice?.id;
@@ -226,8 +239,8 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
                     onClick={() => setSelectedDeviceId(dev.id)}
                     className={`min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#0A192F] text-white shadow-sm'
-                        : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                        ? 'bg-white text-[#0E148B] shadow-sm'
+                        : 'border border-white/20 bg-white/10 text-white hover:bg-white/18'
                     }`}
                   >
                     {dev.accessPointName}
@@ -244,14 +257,14 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
         {/* Main Smart Lock Card */}
         <section
           aria-label={selectedDevice?.accessPointName ?? copy.home.connectedDoor}
-          className="lg:col-span-7 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
+          className="lg:col-span-7 rounded-3xl border border-[#C9E0FF] bg-white p-5 shadow-[0_14px_34px_-18px_rgba(14,20,139,0.22)] sm:p-7"
         >
           {!selectedDevice ? (
             <div className="py-8 text-center space-y-3">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-sky-700">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#0E148B]">
                 <DoorOpen className="h-7 w-7" aria-hidden="true" />
               </div>
-              <h2 className="font-display text-lg font-semibold text-[#0A192F]">
+              <h2 className="font-display text-lg font-semibold text-[#07102E]">
                 {copy.home.noLocksTitle}
               </h2>
               <p className="mx-auto max-w-sm text-sm text-slate-600">{copy.home.noLocksBody}</p>
@@ -260,9 +273,9 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
                   {accessPoints.map((ap) => (
                     <div
                       key={ap.id}
-                      className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700"
+                      className="flex items-center justify-between rounded-xl border border-[#C9E0FF] bg-[#F4F9FF] px-3.5 py-2.5 text-xs text-slate-700"
                     >
-                      <span className="font-medium text-slate-900">{ap.name}</span>
+                      <span className="font-medium text-[#07102E]">{ap.name}</span>
                       <span className="text-slate-500">{copy.access.managedByEstateStatus}</span>
                     </div>
                   ))}
@@ -273,8 +286,8 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
             <div className="space-y-6">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs font-medium text-slate-500">{copy.home.connectedDoor}</p>
-                  <h2 className="mt-0.5 font-display text-xl font-bold text-[#0A192F] sm:text-2xl">
+                  <p className="text-xs font-semibold text-[#0E148B]/75">{copy.home.connectedDoor}</p>
+                  <h2 className="mt-0.5 font-display text-xl font-bold text-[#07102E] sm:text-2xl">
                     {selectedDevice.accessPointName}
                   </h2>
                 </div>
@@ -283,7 +296,7 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
                   onClick={() => void onRefreshStatus()}
                   disabled={refreshing}
                   aria-label={copy.header.refresh}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60 cursor-pointer shrink-0"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] px-3 py-2 text-xs font-semibold text-[#0E148B] hover:bg-[#DCEBFF] disabled:opacity-60 cursor-pointer shrink-0"
                 >
                   <RefreshCw
                     className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`}
@@ -309,12 +322,12 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
               </div>
 
               {/* Clean Telemetry Row */}
-              <div className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-100 bg-slate-50/90 p-3 text-center sm:p-3.5">
+              <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[#C9E0FF] bg-[#F4F9FF] p-3 text-center sm:p-3.5">
                 <div className="px-1">
-                  <p className="text-[11px] font-medium text-slate-500">
+                  <p className="text-[11px] font-medium text-[#0E148B]/75">
                     {copy.home.connectionRow}
                   </p>
-                  <p className="mt-1 flex items-center justify-center gap-1 text-xs font-semibold text-slate-900">
+                  <p className="mt-1 flex items-center justify-center gap-1 text-xs font-semibold text-[#07102E]">
                     {isLockOffline ? (
                       <>
                         <WifiOff className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
@@ -322,23 +335,23 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
                       </>
                     ) : (
                       <>
-                        <Wifi className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                        <Wifi className="h-3.5 w-3.5 text-[#048A1A]" aria-hidden="true" />
                         <span>{copy.home.statusOnline}</span>
                       </>
                     )}
                   </p>
                 </div>
 
-                <div className="border-x border-slate-200 px-1">
-                  <p className="text-[11px] font-medium text-slate-500">{copy.home.battery}</p>
-                  <p className="mt-1 flex items-center justify-center gap-1 text-xs font-semibold text-slate-900 tabular-nums">
+                <div className="border-x border-[#C9E0FF] px-1">
+                  <p className="text-[11px] font-medium text-[#0E148B]/75">{copy.home.battery}</p>
+                  <p className="mt-1 flex items-center justify-center gap-1 text-xs font-semibold text-[#07102E] tabular-nums">
                     {selectedDevice.batteryPercent !== null ? (
                       <>
                         <Battery
                           className={`h-3.5 w-3.5 ${
                             selectedDevice.batteryPercent <= 20
                               ? 'text-amber-600'
-                              : 'text-emerald-700'
+                              : 'text-[#048A1A]'
                           }`}
                           aria-hidden="true"
                         />
@@ -346,7 +359,7 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
                       </>
                     ) : (
                       <>
-                        <PlugZap className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+                        <PlugZap className="h-3.5 w-3.5 text-[#0E148B]" aria-hidden="true" />
                         <span>{copy.home.mainsPowered}</span>
                       </>
                     )}
@@ -354,8 +367,8 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
                 </div>
 
                 <div className="px-1">
-                  <p className="text-[11px] font-medium text-slate-500">{copy.home.lastUpdated}</p>
-                  <p className="mt-1 truncate font-mono text-[11px] font-semibold text-slate-800 tabular-nums">
+                  <p className="text-[11px] font-medium text-[#0E148B]/75">{copy.home.lastUpdated}</p>
+                  <p className="mt-1 truncate font-mono text-[11px] font-semibold text-[#07102E] tabular-nums">
                     {selectedDevice.lastCommunication.replace(' (Simulated)', '').slice(0, 16)}
                   </p>
                 </div>
@@ -409,8 +422,8 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
                   onClick={() => setConfirmAction(nextAction)}
                   className={`flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-2xl px-6 py-4 text-sm font-bold tracking-wide transition-all cursor-pointer disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 ${
                     nextAction === 'lock'
-                      ? 'border-2 border-[#0A192F] bg-white text-[#0A192F] hover:bg-slate-50'
-                      : 'bg-[#0A192F] text-white shadow-md hover:bg-[#112645] active:scale-[0.99]'
+                      ? 'border-2 border-[#0E148B] bg-white text-[#0E148B] hover:bg-[#EFF6FF]'
+                      : 'bg-[#0E148B] text-white shadow-md hover:bg-[#132795] active:scale-[0.99]'
                   }`}
                 >
                   {isDeviceInFlight ? (
@@ -434,9 +447,6 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
                     </>
                   )}
                 </button>
-                <p className="text-center text-[11px] text-slate-500">
-                  {copy.home.simulatedNotice}
-                </p>
               </div>
             </div>
           )}
@@ -444,87 +454,87 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
 
         {/* Right Column on Desktop: Quick Actions + Security Status */}
         <div className="lg:col-span-5 space-y-5">
-          {/* Quick Actions (4 large tappable cards) */}
+          {/* Quick Actions (4 large tappable blue cards) */}
           <section aria-label={copy.home.quickActionsTitle}>
-            <h2 className="mb-3 font-display text-sm font-semibold text-slate-700">
+            <h2 className="mb-3 font-display text-sm font-bold text-[#07102E]">
               {copy.home.quickActionsTitle}
             </h2>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => onNavigateTab('activity')}
-                className="flex min-h-[96px] flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-colors hover:border-sky-300 hover:bg-sky-50/40 cursor-pointer"
+                className="flex min-h-[96px] flex-col items-start justify-between rounded-2xl border border-[#C9E0FF] bg-gradient-to-br from-white to-[#F4F9FF] p-4 text-left shadow-sm transition-all hover:border-[#19AEFD] hover:bg-[#EFF6FF] cursor-pointer"
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E6F4FF] text-[#0E148B]">
                   <History className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-[#0A192F]">{copy.home.quickHistory}</p>
-                  <p className="text-xs text-slate-500">{copy.home.quickHistorySub}</p>
+                  <p className="text-sm font-bold text-[#07102E]">{copy.home.quickHistory}</p>
+                  <p className="text-xs text-slate-600">{copy.home.quickHistorySub}</p>
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => onNavigateTab('visitors')}
-                className="flex min-h-[96px] flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-colors hover:border-sky-300 hover:bg-sky-50/40 cursor-pointer"
+                className="flex min-h-[96px] flex-col items-start justify-between rounded-2xl border border-[#C9E0FF] bg-gradient-to-br from-white to-[#F4F9FF] p-4 text-left shadow-sm transition-all hover:border-[#19AEFD] hover:bg-[#EFF6FF] cursor-pointer"
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E6F4FF] text-[#0E148B]">
                   <Users className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-[#0A192F]">
+                  <p className="text-sm font-bold text-[#07102E]">
                     {copy.home.quickVisitors}
                     {activeVisitorCount > 0 ? ` (${activeVisitorCount})` : ''}
                   </p>
-                  <p className="text-xs text-slate-500">{copy.home.quickVisitorsSub}</p>
+                  <p className="text-xs text-slate-600">{copy.home.quickVisitorsSub}</p>
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => onNavigateTab('access')}
-                className="flex min-h-[96px] flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-colors hover:border-sky-300 hover:bg-sky-50/40 cursor-pointer"
+                className="flex min-h-[96px] flex-col items-start justify-between rounded-2xl border border-[#C9E0FF] bg-gradient-to-br from-white to-[#F4F9FF] p-4 text-left shadow-sm transition-all hover:border-[#19AEFD] hover:bg-[#EFF6FF] cursor-pointer"
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E6F4FF] text-[#0E148B]">
                   <KeyRound className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-[#0A192F]">{copy.home.quickAccess}</p>
-                  <p className="text-xs text-slate-500">{copy.home.quickAccessSub}</p>
+                  <p className="text-sm font-bold text-[#07102E]">{copy.home.quickAccess}</p>
+                  <p className="text-xs text-slate-600">{copy.home.quickAccessSub}</p>
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={onOpenSupport}
-                className="flex min-h-[96px] flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-colors hover:border-sky-300 hover:bg-sky-50/40 cursor-pointer"
+                className="flex min-h-[96px] flex-col items-start justify-between rounded-2xl border border-[#C9E0FF] bg-gradient-to-br from-white to-[#F4F9FF] p-4 text-left shadow-sm transition-all hover:border-[#19AEFD] hover:bg-[#EFF6FF] cursor-pointer"
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E6F4FF] text-[#0E148B]">
                   <LifeBuoy className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-[#0A192F]">{copy.home.quickSupport}</p>
-                  <p className="text-xs text-slate-500">{copy.home.quickSupportSub}</p>
+                  <p className="text-sm font-bold text-[#07102E]">{copy.home.quickSupport}</p>
+                  <p className="text-xs text-slate-600">{copy.home.quickSupportSub}</p>
                 </div>
               </button>
             </div>
           </section>
 
           {/* Security Status Card */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <section className="rounded-2xl border border-[#C9E0FF] bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span
                   className={`flex h-9 w-9 items-center justify-center rounded-xl ${
                     unreadAlertsCount > 0 || isLockOffline || !tenantAccessActive
                       ? 'bg-amber-50 text-amber-700'
-                      : 'bg-emerald-50 text-emerald-700'
+                      : 'bg-[#E9F9EC] text-[#048A1A]'
                   }`}
                 >
                   <ShieldCheck className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <h2 className="font-display text-base font-semibold text-[#0A192F]">
+                <h2 className="font-display text-base font-bold text-[#07102E]">
                   {copy.home.securityStatusTitle}
                 </h2>
               </div>
@@ -533,7 +543,7 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
                 onClick={() => void onRefreshStatus()}
                 disabled={refreshing}
                 aria-label={copy.header.refresh}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-sky-700 hover:bg-sky-50 cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-[#0E148B] hover:bg-[#EFF6FF] cursor-pointer"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`}
@@ -543,7 +553,7 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
               </button>
             </div>
 
-            <dl className="mt-4 divide-y divide-slate-100 text-sm">
+            <dl className="mt-4 divide-y divide-[#E3EEFF] text-sm">
               <div className="flex items-center justify-between py-2.5">
                 <dt className="text-slate-600">{copy.home.doorStatusRow}</dt>
                 <dd className={`font-semibold ${statusToneClass}`}>{primaryStatusLabel}</dd>
@@ -552,7 +562,7 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
                 <dt className="text-slate-600">{copy.home.connectionRow}</dt>
                 <dd
                   className={`font-semibold ${
-                    isLockOffline || !isInternetOnline ? 'text-red-700' : 'text-emerald-700'
+                    isLockOffline || !isInternetOnline ? 'text-red-700' : 'text-[#048A1A]'
                   }`}
                 >
                   {isLockOffline || !isInternetOnline
@@ -567,13 +577,13 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
                     <button
                       type="button"
                       onClick={onOpenNotifications}
-                      className="inline-flex items-center gap-1 font-semibold text-sky-700 hover:text-sky-800 cursor-pointer"
+                      className="inline-flex items-center gap-1 font-semibold text-[#0E148B] hover:text-[#132795] cursor-pointer"
                     >
                       <span>{copy.home.unreadAlertsCount(unreadAlertsCount)}</span>
                       <ChevronRight className="h-4 w-4" aria-hidden="true" />
                     </button>
                   ) : (
-                    <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#048A1A]">
                       <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                       <span>{copy.home.allClear}</span>
                     </span>
@@ -586,15 +596,15 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
       </div>
 
       {/* Recent Activity (Last 3 Events) */}
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-          <h2 className="font-display text-base font-semibold text-[#0A192F]">
+      <section className="rounded-2xl border border-[#C9E0FF] bg-white shadow-sm">
+        <div className="flex items-center justify-between rounded-t-2xl border-b border-[#E3EEFF] bg-[#F6FAFF]/80 px-5 py-4">
+          <h2 className="font-display text-base font-bold text-[#07102E]">
             {copy.home.recentActivityTitle}
           </h2>
           <button
             type="button"
             onClick={() => onNavigateTab('activity')}
-            className="inline-flex min-h-[40px] items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-800 cursor-pointer"
+            className="inline-flex min-h-[40px] items-center gap-1 text-xs font-semibold text-[#0E148B] hover:text-[#132795] cursor-pointer"
           >
             <span>{copy.home.seeAll}</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -606,7 +616,7 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
             {copy.home.noRecentActivity}
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[#E3EEFF]">
             {recentEvents.map((evt) => {
               const info = formatFriendlyActivityDescription(evt.outcome, evt.actorName, lang);
               return (
@@ -620,8 +630,8 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
                         info.isDenied
                           ? 'bg-red-50 text-red-700'
                           : info.isLockAction
-                          ? 'bg-sky-50 text-sky-700'
-                          : 'bg-emerald-50 text-emerald-700'
+                          ? 'bg-[#EFF6FF] text-[#0E148B]'
+                          : 'bg-[#E9F9EC] text-[#048A1A]'
                       }`}
                     >
                       {info.isDenied ? (
@@ -633,7 +643,7 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
                       )}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900">
+                      <p className="truncate text-sm font-semibold text-[#07102E]">
                         {info.headline}
                       </p>
                       <p className="truncate text-xs text-slate-500">{evt.accessPointName}</p>
@@ -664,14 +674,14 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
             <button
               type="button"
               onClick={() => setConfirmAction(null)}
-              className="min-h-[48px] flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="min-h-[48px] flex-1 rounded-xl border border-[#B6D8FF] bg-white px-4 py-2.5 text-sm font-semibold text-[#0E148B] hover:bg-[#EFF6FF] cursor-pointer"
             >
               {copy.home.cancel}
             </button>
             <button
               type="button"
               onClick={() => void handleConfirmCommand()}
-              className="min-h-[48px] flex-1 rounded-xl bg-[#0A192F] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#112645] cursor-pointer"
+              className="min-h-[48px] flex-1 rounded-xl bg-[#0E148B] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#132795] cursor-pointer"
             >
               {confirmAction === 'lock' ? copy.home.confirmLockBtn : copy.home.confirmUnlockBtn}
             </button>
@@ -683,9 +693,6 @@ export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
             {confirmAction === 'lock'
               ? copy.home.confirmLockBody
               : copy.home.confirmUnlockBody}
-          </p>
-          <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-500">
-            {copy.home.simulatedNotice}
           </p>
         </div>
       </Modal>
