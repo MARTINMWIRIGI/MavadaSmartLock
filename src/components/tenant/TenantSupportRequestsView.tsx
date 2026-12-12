@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { LifeBuoy, Plus, Wrench } from 'lucide-react';
+import type { TenantLanguage } from '../../i18n/tenantCopy';
 import type { ServiceAuthContext } from '../../services/propertyService';
 import { createTenantRequest } from '../../services/tenantService';
 import type { PropertyUnit, TenantRequestRecord } from '../../types/portal';
@@ -7,11 +8,20 @@ import { SectionCard } from '../ui/Card';
 import { FormField, SelectInput, TextAreaInput, TextInput } from '../ui/FormControls';
 import { Modal } from '../ui/Modal';
 
+export interface TenantSupportPreset {
+  requestType: 'maintenance' | 'support';
+  category: string;
+  subject: string;
+}
+
 interface TenantSupportRequestsViewProps {
+  lang?: TenantLanguage;
   requests: TenantRequestRecord[];
   unit: PropertyUnit | null;
   userEmail?: string;
   authCtx: ServiceAuthContext;
+  initialPreset?: TenantSupportPreset | null;
+  onClearPreset?: () => void;
   onRefresh: () => Promise<void>;
   onNotify: (payload: {
     tone: 'success' | 'info' | 'warning' | 'alert';
@@ -28,15 +38,18 @@ const REQUEST_STATUS_LABELS: Record<TenantRequestRecord['status'], string> = {
 
 const REQUEST_STATUS_COLOR: Record<TenantRequestRecord['status'], string> = {
   open: 'text-amber-700',
-  in_review: 'text-blue-700',
+  in_review: 'text-sky-700',
   resolved: 'text-emerald-700',
 };
 
 export const TenantSupportRequestsView: React.FC<TenantSupportRequestsViewProps> = ({
+  lang = 'en',
   requests,
   unit,
   userEmail,
   authCtx,
+  initialPreset,
+  onClearPreset,
   onRefresh,
   onNotify,
 }) => {
@@ -48,6 +61,18 @@ export const TenantSupportRequestsView: React.FC<TenantSupportRequestsViewProps>
   const [priority, setPriority] = useState<'normal' | 'urgent'>('normal');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!initialPreset) return;
+    setRequestType(initialPreset.requestType);
+    setCategory(initialPreset.category);
+    setSubject(initialPreset.subject);
+    setDetails('');
+    setPriority('normal');
+    setFormError(null);
+    setModalOpen(true);
+    onClearPreset?.();
+  }, [initialPreset, onClearPreset]);
 
   const maintenanceRequests = requests.filter((r) => r.requestType === 'maintenance');
   const supportRequests = requests.filter((r) => r.requestType === 'support');
@@ -65,7 +90,11 @@ export const TenantSupportRequestsView: React.FC<TenantSupportRequestsViewProps>
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (subject.trim().length < 3) {
-      setFormError('Enter a clear issue or inquiry summary.');
+      setFormError(
+        lang === 'sw'
+          ? 'Weka maelezo mafupi ya tatizo au ombi.'
+          : 'Enter a clear issue or inquiry summary.'
+      );
       return;
     }
     setFormError(null);
@@ -84,7 +113,14 @@ export const TenantSupportRequestsView: React.FC<TenantSupportRequestsViewProps>
       );
       onNotify({
         tone: 'success',
-        title: requestType === 'maintenance' ? 'Maintenance Request Logged' : 'Support Request Sent',
+        title:
+          requestType === 'maintenance'
+            ? lang === 'sw'
+              ? 'Ombi la matengenezo limetumwa'
+              : 'Maintenance Request Sent'
+            : lang === 'sw'
+            ? 'Ombi la msaada limetumwa'
+            : 'Support Request Sent',
         message: subject.trim(),
       });
       await onRefresh();
@@ -97,19 +133,23 @@ export const TenantSupportRequestsView: React.FC<TenantSupportRequestsViewProps>
   };
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
       <SectionCard
-        title="Maintenance Requests"
-        description="SmartLock hardware, door sensors, and apartment repairs"
+        title={lang === 'sw' ? 'Maombi ya Matengenezo' : 'Maintenance Requests'}
+        description={
+          lang === 'sw'
+            ? 'Matatizo ya kufuli, vihisi vya mlango, na marekebisho ya nyumba'
+            : 'SmartLock hardware, door sensors, and apartment repairs'
+        }
         noPadding
         action={
           <button
             type="button"
             onClick={() => openModal('maintenance')}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#0A192F] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#112442] cursor-pointer whitespace-nowrap"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0A192F] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#112645] cursor-pointer whitespace-nowrap"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>New Maintenance</span>
+            <span>{lang === 'sw' ? 'Matengenezo Mapya' : 'New Maintenance'}</span>
           </button>
         }
       >
@@ -123,7 +163,7 @@ export const TenantSupportRequestsView: React.FC<TenantSupportRequestsViewProps>
               <div key={req.id} className="px-5 py-4 space-y-1">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
-                    <Wrench className="h-3.5 w-3.5 text-blue-700" aria-hidden="true" />
+                    <Wrench className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
                     {req.category} · {req.priority === 'urgent' ? 'Urgent' : 'Normal'}
                   </span>
                   <span className={`font-semibold ${REQUEST_STATUS_COLOR[req.status]}`}>
@@ -142,17 +182,21 @@ export const TenantSupportRequestsView: React.FC<TenantSupportRequestsViewProps>
       </SectionCard>
 
       <SectionCard
-        title="Support Requests"
-        description="Estate desk inquiries, lease questions, and resident access assistance"
+        title={lang === 'sw' ? 'Maombi ya Msaada' : 'Support Requests'}
+        description={
+          lang === 'sw'
+            ? 'Maswali ya mkataba, usajili wa kidole/kadi, na msaada wa ofisi'
+            : 'Estate desk inquiries, keycards, fingerprints, and resident assistance'
+        }
         noPadding
         action={
           <button
             type="button"
             onClick={() => openModal('support')}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>New Support Ticket</span>
+            <span>{lang === 'sw' ? 'Ombi Jipya' : 'New Support Ticket'}</span>
           </button>
         }
       >
@@ -166,7 +210,7 @@ export const TenantSupportRequestsView: React.FC<TenantSupportRequestsViewProps>
               <div key={req.id} className="px-5 py-4 space-y-1">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
-                    <LifeBuoy className="h-3.5 w-3.5 text-blue-700" aria-hidden="true" />
+                    <LifeBuoy className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
                     {req.category}
                   </span>
                   <span className={`font-semibold ${REQUEST_STATUS_COLOR[req.status]}`}>
@@ -194,7 +238,10 @@ export const TenantSupportRequestsView: React.FC<TenantSupportRequestsViewProps>
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           {formError && (
-            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+            <p
+              role="alert"
+              className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+            >
               {formError}
             </p>
           )}
@@ -256,14 +303,14 @@ export const TenantSupportRequestsView: React.FC<TenantSupportRequestsViewProps>
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700"
+              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="min-h-[44px] rounded-xl bg-blue-700 px-4 py-2 text-xs font-medium text-white hover:bg-blue-800 disabled:opacity-60 cursor-pointer"
+              className="min-h-[44px] rounded-xl bg-[#0A192F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#112645] disabled:opacity-60 cursor-pointer"
             >
               {submitting ? 'Submitting...' : 'Submit Request'}
             </button>

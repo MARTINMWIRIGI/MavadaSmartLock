@@ -1,0 +1,694 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Battery,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  DoorOpen,
+  History,
+  KeyRound,
+  LifeBuoy,
+  Lock,
+  PlugZap,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+  Unlock,
+  Users,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
+import {
+  formatFriendlyActivityDescription,
+  type TenantCopy,
+  type TenantLanguage,
+} from '../../i18n/tenantCopy';
+import type {
+  AccessPoint,
+  Estate,
+  PropertyUnit,
+  SmartLockDevice,
+  TenantProfile,
+  VisitorAccessEvent,
+} from '../../types/portal';
+import { Modal } from '../ui/Modal';
+import { SmartLockVisual, type SmartLockVisualState } from './SmartLockVisual';
+
+export type TenantNavTab = 'home' | 'activity' | 'visitors' | 'access' | 'profile';
+
+interface TenantHomeViewProps {
+  lang: TenantLanguage;
+  copy: TenantCopy;
+  profile: TenantProfile;
+  estate: Estate | null;
+  unit: PropertyUnit | null;
+  buildingName?: string;
+  assignedDevices: SmartLockDevice[];
+  accessPoints: AccessPoint[];
+  accessHistory: VisitorAccessEvent[];
+  unreadAlertsCount: number;
+  activeVisitorCount: number;
+  isInternetOnline: boolean;
+  refreshing: boolean;
+  inFlightDeviceId: string | null;
+  pendingLockAction: 'unlock' | 'lock' | null;
+  onRefreshStatus: () => Promise<void>;
+  onRequestLockAction: (device: SmartLockDevice, action: 'unlock' | 'lock') => Promise<void>;
+  onNavigateTab: (tab: TenantNavTab) => void;
+  onOpenSupport: () => void;
+  onOpenNotifications: () => void;
+}
+
+export const TenantHomeView: React.FC<TenantHomeViewProps> = ({
+  lang,
+  copy,
+  profile,
+  estate,
+  unit,
+  buildingName,
+  assignedDevices,
+  accessPoints,
+  accessHistory,
+  unreadAlertsCount,
+  activeVisitorCount,
+  isInternetOnline,
+  refreshing,
+  inFlightDeviceId,
+  pendingLockAction,
+  onRefreshStatus,
+  onRequestLockAction,
+  onNavigateTab,
+  onOpenSupport,
+  onOpenNotifications,
+}) => {
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string>(
+    () => assignedDevices[0]?.id ?? ''
+  );
+  const [confirmAction, setConfirmAction] = useState<'unlock' | 'lock' | null>(null);
+
+  useEffect(() => {
+    if (assignedDevices.length === 0) {
+      setSelectedDeviceId('');
+      return;
+    }
+    if (!assignedDevices.some((d) => d.id === selectedDeviceId)) {
+      setSelectedDeviceId(assignedDevices[0].id);
+    }
+  }, [assignedDevices, selectedDeviceId]);
+
+  const selectedDevice = useMemo(
+    () => assignedDevices.find((d) => d.id === selectedDeviceId) ?? assignedDevices[0] ?? null,
+    [assignedDevices, selectedDeviceId]
+  );
+
+  const tenantAccessActive = profile.accessStatus === 'active';
+  const isDeviceInFlight = Boolean(selectedDevice && inFlightDeviceId === selectedDevice.id);
+  const isLockOffline = selectedDevice?.connectivity === 'offline_simulated';
+  const isInterlockHold = selectedDevice?.physicalState === 'interlock_hold';
+  const isMaintenanceFault =
+    selectedDevice?.maintenanceStatus === 'faulty' ||
+    selectedDevice?.maintenanceStatus === 'retired' ||
+    selectedDevice?.maintenanceStatus === 'under_maintenance';
+
+  const nextAction: 'unlock' | 'lock' =
+    selectedDevice?.physicalState === 'unlocked' ? 'lock' : 'unlock';
+
+  const canSendCommand =
+    Boolean(selectedDevice) &&
+    tenantAccessActive &&
+    isInternetOnline &&
+    !isLockOffline &&
+    !isInterlockHold &&
+    !isMaintenanceFault &&
+    !isDeviceInFlight;
+
+  const visualState: SmartLockVisualState = useMemo(() => {
+    if (!selectedDevice) return 'locked';
+    if (isDeviceInFlight) {
+      return pendingLockAction === 'lock' ? 'locking' : 'unlocking';
+    }
+    if (isLockOffline || !isInternetOnline) return 'offline';
+    if (isInterlockHold) return 'interlock';
+    return selectedDevice.physicalState === 'unlocked' ? 'unlocked' : 'locked';
+  }, [
+    selectedDevice,
+    isDeviceInFlight,
+    pendingLockAction,
+    isLockOffline,
+    isInternetOnline,
+    isInterlockHold,
+  ]);
+
+  const primaryStatusLabel = useMemo(() => {
+    if (!selectedDevice) return copy.home.noLocksTitle;
+    if (isDeviceInFlight) {
+      return pendingLockAction === 'lock'
+        ? copy.home.lockingProgress
+        : copy.home.unlockingProgress;
+    }
+    if (isLockOffline) return copy.home.statusOffline;
+    if (isInterlockHold) return copy.home.statusInterlock;
+    return selectedDevice.physicalState === 'unlocked'
+      ? copy.home.statusUnlocked
+      : copy.home.statusLocked;
+  }, [
+    selectedDevice,
+    isDeviceInFlight,
+    pendingLockAction,
+    isLockOffline,
+    isInterlockHold,
+    copy.home,
+  ]);
+
+  const statusToneClass = useMemo(() => {
+    if (!selectedDevice || isLockOffline) return 'text-red-700';
+    if (isInterlockHold) return 'text-amber-700';
+    if (isDeviceInFlight) return 'text-sky-700';
+    return selectedDevice.physicalState === 'unlocked' ? 'text-emerald-700' : 'text-[#0A192F]';
+  }, [selectedDevice, isLockOffline, isInterlockHold, isDeviceInFlight]);
+
+  const recentEvents = useMemo(() => accessHistory.slice(0, 3), [accessHistory]);
+
+  const handleConfirmCommand = async () => {
+    if (!selectedDevice || !confirmAction) return;
+    const actionToSend = confirmAction;
+    setConfirmAction(null);
+    await onRequestLockAction(selectedDevice, actionToSend);
+  };
+
+  return (
+    <div className="space-y-5 lg:space-y-6">
+      {/* Property & Residence Info Card */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-sky-700">{copy.home.propertyLabel}</p>
+            <h1 className="mt-0.5 truncate font-display text-lg font-bold text-[#0A192F] sm:text-xl">
+              {estate?.name ?? 'Assigned Residence'}
+            </h1>
+            <p className="mt-0.5 text-sm text-slate-600">
+              <span className="font-semibold text-slate-900">
+                {unit?.unitCode ?? 'Unit'}
+              </span>
+              {buildingName ? ` · ${buildingName}` : ''}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+            {selectedDevice && (
+              <div className="inline-flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 border border-slate-200">
+                {isLockOffline ? (
+                  <WifiOff className="h-3.5 w-3.5 text-red-600 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Wifi className="h-3.5 w-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+                )}
+                <span>
+                  {isLockOffline ? copy.home.statusOffline : copy.home.statusOnline}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Door Switcher when resident has > 1 door */}
+        {assignedDevices.length > 1 && (
+          <div className="mt-4 border-t border-slate-100 pt-3.5">
+            <p className="mb-2 text-xs font-medium text-slate-500">{copy.home.switchDoor}</p>
+            <div className="flex flex-wrap gap-2">
+              {assignedDevices.map((dev) => {
+                const active = dev.id === selectedDevice?.id;
+                return (
+                  <button
+                    key={dev.id}
+                    type="button"
+                    onClick={() => setSelectedDeviceId(dev.id)}
+                    className={`min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#0A192F] text-white shadow-sm'
+                        : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {dev.accessPointName}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Main Hero Grid: Primary Smart Lock Card + Quick Actions / Security */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
+        {/* Main Smart Lock Card */}
+        <section
+          aria-label={selectedDevice?.accessPointName ?? copy.home.connectedDoor}
+          className="lg:col-span-7 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
+        >
+          {!selectedDevice ? (
+            <div className="py-8 text-center space-y-3">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-sky-700">
+                <DoorOpen className="h-7 w-7" aria-hidden="true" />
+              </div>
+              <h2 className="font-display text-lg font-semibold text-[#0A192F]">
+                {copy.home.noLocksTitle}
+              </h2>
+              <p className="mx-auto max-w-sm text-sm text-slate-600">{copy.home.noLocksBody}</p>
+              {accessPoints.length > 0 && (
+                <div className="mx-auto mt-4 max-w-sm space-y-2 text-left">
+                  {accessPoints.map((ap) => (
+                    <div
+                      key={ap.id}
+                      className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700"
+                    >
+                      <span className="font-medium text-slate-900">{ap.name}</span>
+                      <span className="text-slate-500">{copy.access.managedByEstateStatus}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-slate-500">{copy.home.connectedDoor}</p>
+                  <h2 className="mt-0.5 font-display text-xl font-bold text-[#0A192F] sm:text-2xl">
+                    {selectedDevice.accessPointName}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void onRefreshStatus()}
+                  disabled={refreshing}
+                  aria-label={copy.header.refresh}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60 cursor-pointer shrink-0"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <span>{refreshing ? copy.header.refreshing : copy.header.refresh}</span>
+                </button>
+              </div>
+
+              {/* Custom Animated Door / Lock Visual */}
+              <div className="py-1">
+                <SmartLockVisual state={visualState} />
+                <div className="mt-4 text-center">
+                  <p className={`font-display text-2xl font-bold tracking-tight ${statusToneClass}`}>
+                    {primaryStatusLabel}
+                  </p>
+                  {isDeviceInFlight && (
+                    <p className="mt-1 text-xs font-medium text-sky-700">
+                      {copy.home.waitingConfirmation}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Clean Telemetry Row */}
+              <div className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-100 bg-slate-50/90 p-3 text-center sm:p-3.5">
+                <div className="px-1">
+                  <p className="text-[11px] font-medium text-slate-500">
+                    {copy.home.connectionRow}
+                  </p>
+                  <p className="mt-1 flex items-center justify-center gap-1 text-xs font-semibold text-slate-900">
+                    {isLockOffline ? (
+                      <>
+                        <WifiOff className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
+                        <span>{copy.home.statusOffline}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Wifi className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                        <span>{copy.home.statusOnline}</span>
+                      </>
+                    )}
+                  </p>
+                </div>
+
+                <div className="border-x border-slate-200 px-1">
+                  <p className="text-[11px] font-medium text-slate-500">{copy.home.battery}</p>
+                  <p className="mt-1 flex items-center justify-center gap-1 text-xs font-semibold text-slate-900 tabular-nums">
+                    {selectedDevice.batteryPercent !== null ? (
+                      <>
+                        <Battery
+                          className={`h-3.5 w-3.5 ${
+                            selectedDevice.batteryPercent <= 20
+                              ? 'text-amber-600'
+                              : 'text-emerald-700'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span>{selectedDevice.batteryPercent}%</span>
+                      </>
+                    ) : (
+                      <>
+                        <PlugZap className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+                        <span>{copy.home.mainsPowered}</span>
+                      </>
+                    )}
+                  </p>
+                </div>
+
+                <div className="px-1">
+                  <p className="text-[11px] font-medium text-slate-500">{copy.home.lastUpdated}</p>
+                  <p className="mt-1 truncate font-mono text-[11px] font-semibold text-slate-800 tabular-nums">
+                    {selectedDevice.lastCommunication.replace(' (Simulated)', '').slice(0, 16)}
+                  </p>
+                </div>
+              </div>
+
+              {/* Guardrail Explanations for Unavailable States */}
+              {!tenantAccessActive && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950"
+                >
+                  <ShieldAlert className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+                  <div>
+                    <p className="font-semibold">{copy.home.pausedAccessTitle}</p>
+                    <p className="mt-0.5 text-amber-900">{copy.home.pausedAccessBody}</p>
+                  </div>
+                </div>
+              )}
+
+              {tenantAccessActive && isLockOffline && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-red-950"
+                >
+                  <WifiOff className="h-5 w-5 text-red-700 shrink-0 mt-0.5" aria-hidden="true" />
+                  <div>
+                    <p className="font-semibold">{copy.home.offlineTitle}</p>
+                    <p className="mt-0.5 text-red-900">{copy.home.offlineBody}</p>
+                  </div>
+                </div>
+              )}
+
+              {tenantAccessActive && !isLockOffline && isInterlockHold && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950"
+                >
+                  <AlertTriangle className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+                  <div>
+                    <p className="font-semibold">{copy.home.interlockTitle}</p>
+                    <p className="mt-0.5 text-amber-900">{copy.home.interlockBody}</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Primary CTA: Unlock / Lock Door */}
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  disabled={!canSendCommand}
+                  onClick={() => setConfirmAction(nextAction)}
+                  className={`flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-2xl px-6 py-4 text-sm font-bold tracking-wide transition-all cursor-pointer disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 ${
+                    nextAction === 'lock'
+                      ? 'border-2 border-[#0A192F] bg-white text-[#0A192F] hover:bg-slate-50'
+                      : 'bg-[#0A192F] text-white shadow-md hover:bg-[#112645] active:scale-[0.99]'
+                  }`}
+                >
+                  {isDeviceInFlight ? (
+                    <>
+                      <Clock className="h-5 w-5 animate-spin" aria-hidden="true" />
+                      <span>
+                        {pendingLockAction === 'lock'
+                          ? copy.home.lockingProgress
+                          : copy.home.unlockingProgress}
+                      </span>
+                    </>
+                  ) : nextAction === 'lock' ? (
+                    <>
+                      <Lock className="h-5 w-5" aria-hidden="true" />
+                      <span>{copy.home.lockDoor}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Unlock className="h-5 w-5" aria-hidden="true" />
+                      <span>{copy.home.unlockDoor}</span>
+                    </>
+                  )}
+                </button>
+                <p className="text-center text-[11px] text-slate-500">
+                  {copy.home.simulatedNotice}
+                </p>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Right Column on Desktop: Quick Actions + Security Status */}
+        <div className="lg:col-span-5 space-y-5">
+          {/* Quick Actions (4 large tappable cards) */}
+          <section aria-label={copy.home.quickActionsTitle}>
+            <h2 className="mb-3 font-display text-sm font-semibold text-slate-700">
+              {copy.home.quickActionsTitle}
+            </h2>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => onNavigateTab('activity')}
+                className="flex min-h-[96px] flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-colors hover:border-sky-300 hover:bg-sky-50/40 cursor-pointer"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                  <History className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-[#0A192F]">{copy.home.quickHistory}</p>
+                  <p className="text-xs text-slate-500">{copy.home.quickHistorySub}</p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigateTab('visitors')}
+                className="flex min-h-[96px] flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-colors hover:border-sky-300 hover:bg-sky-50/40 cursor-pointer"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                  <Users className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-[#0A192F]">
+                    {copy.home.quickVisitors}
+                    {activeVisitorCount > 0 ? ` (${activeVisitorCount})` : ''}
+                  </p>
+                  <p className="text-xs text-slate-500">{copy.home.quickVisitorsSub}</p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigateTab('access')}
+                className="flex min-h-[96px] flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-colors hover:border-sky-300 hover:bg-sky-50/40 cursor-pointer"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                  <KeyRound className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-[#0A192F]">{copy.home.quickAccess}</p>
+                  <p className="text-xs text-slate-500">{copy.home.quickAccessSub}</p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenSupport}
+                className="flex min-h-[96px] flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-colors hover:border-sky-300 hover:bg-sky-50/40 cursor-pointer"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                  <LifeBuoy className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-[#0A192F]">{copy.home.quickSupport}</p>
+                  <p className="text-xs text-slate-500">{copy.home.quickSupportSub}</p>
+                </div>
+              </button>
+            </div>
+          </section>
+
+          {/* Security Status Card */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={`flex h-9 w-9 items-center justify-center rounded-xl ${
+                    unreadAlertsCount > 0 || isLockOffline || !tenantAccessActive
+                      ? 'bg-amber-50 text-amber-700'
+                      : 'bg-emerald-50 text-emerald-700'
+                  }`}
+                >
+                  <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <h2 className="font-display text-base font-semibold text-[#0A192F]">
+                  {copy.home.securityStatusTitle}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => void onRefreshStatus()}
+                disabled={refreshing}
+                aria-label={copy.header.refresh}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-sky-700 hover:bg-sky-50 cursor-pointer"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{copy.header.refresh}</span>
+              </button>
+            </div>
+
+            <dl className="mt-4 divide-y divide-slate-100 text-sm">
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-slate-600">{copy.home.doorStatusRow}</dt>
+                <dd className={`font-semibold ${statusToneClass}`}>{primaryStatusLabel}</dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-slate-600">{copy.home.connectionRow}</dt>
+                <dd
+                  className={`font-semibold ${
+                    isLockOffline || !isInternetOnline ? 'text-red-700' : 'text-emerald-700'
+                  }`}
+                >
+                  {isLockOffline || !isInternetOnline
+                    ? copy.home.statusOffline
+                    : copy.home.statusOnline}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-slate-600">{copy.home.alertsRow}</dt>
+                <dd>
+                  {unreadAlertsCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={onOpenNotifications}
+                      className="inline-flex items-center gap-1 font-semibold text-sky-700 hover:text-sky-800 cursor-pointer"
+                    >
+                      <span>{copy.home.unreadAlertsCount(unreadAlertsCount)}</span>
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      <span>{copy.home.allClear}</span>
+                    </span>
+                  )}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+      </div>
+
+      {/* Recent Activity (Last 3 Events) */}
+      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+          <h2 className="font-display text-base font-semibold text-[#0A192F]">
+            {copy.home.recentActivityTitle}
+          </h2>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('activity')}
+            className="inline-flex min-h-[40px] items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-800 cursor-pointer"
+          >
+            <span>{copy.home.seeAll}</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+
+        {recentEvents.length === 0 ? (
+          <div className="px-5 py-8 text-center text-sm text-slate-500">
+            {copy.home.noRecentActivity}
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {recentEvents.map((evt) => {
+              const info = formatFriendlyActivityDescription(evt.outcome, evt.actorName, lang);
+              return (
+                <div
+                  key={evt.id}
+                  className="flex items-center justify-between gap-3 px-5 py-3.5"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                        info.isDenied
+                          ? 'bg-red-50 text-red-700'
+                          : info.isLockAction
+                          ? 'bg-sky-50 text-sky-700'
+                          : 'bg-emerald-50 text-emerald-700'
+                      }`}
+                    >
+                      {info.isDenied ? (
+                        <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+                      ) : info.isLockAction ? (
+                        <Lock className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-900">
+                        {info.headline}
+                      </p>
+                      <p className="truncate text-xs text-slate-500">{evt.accessPointName}</p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 font-mono text-xs text-slate-500 tabular-nums">
+                    {evt.occurredAt.slice(0, 16).replace('T', ' ')}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Lock / Unlock Confirmation Modal */}
+      <Modal
+        open={Boolean(confirmAction && selectedDevice)}
+        onClose={() => setConfirmAction(null)}
+        title={
+          confirmAction === 'lock'
+            ? copy.home.confirmLockTitle(selectedDevice?.accessPointName ?? '')
+            : copy.home.confirmUnlockTitle(selectedDevice?.accessPointName ?? '')
+        }
+        subtitle={`${estate?.name ?? ''} · ${unit?.unitCode ?? ''}`}
+        footer={
+          <div className="flex w-full gap-3">
+            <button
+              type="button"
+              onClick={() => setConfirmAction(null)}
+              className="min-h-[48px] flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              {copy.home.cancel}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleConfirmCommand()}
+              className="min-h-[48px] flex-1 rounded-xl bg-[#0A192F] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#112645] cursor-pointer"
+            >
+              {confirmAction === 'lock' ? copy.home.confirmLockBtn : copy.home.confirmUnlockBtn}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-3 text-sm text-slate-600">
+          <p>
+            {confirmAction === 'lock'
+              ? copy.home.confirmLockBody
+              : copy.home.confirmUnlockBody}
+          </p>
+          <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-500">
+            {copy.home.simulatedNotice}
+          </p>
+        </div>
+      </Modal>
+    </div>
+  );
+};

@@ -63,6 +63,16 @@ export interface SimulatedVisitorAccessResult {
   event: VisitorAccessEvent;
 }
 
+export interface ResidentLockCommandResult {
+  ok: boolean;
+  confirmedPhysicalChange: boolean;
+  lifecycleState: 'sent' | 'physically_confirmed' | 'failed';
+  physicalState: 'locked' | 'unlocked' | 'interlock_hold';
+  isSimulated: boolean;
+  updatedAt: string;
+  message: string;
+}
+
 function makeId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
@@ -80,6 +90,7 @@ export class DemoTenantStore {
   private accessEvents: VisitorAccessEvent[];
   private requests: TenantRequestRecord[];
   private notifications: TenantNotificationRecord[];
+  private deviceMap: Map<string, SmartLockDevice>;
 
   constructor() {
     this.profiles = DEMO_TENANT_PROFILES.map((p) => ({ ...p }));
@@ -91,6 +102,7 @@ export class DemoTenantStore {
     this.accessEvents = DEMO_VISITOR_ACCESS_EVENTS.map((e) => ({ ...e }));
     this.requests = DEMO_TENANT_REQUESTS.map((r) => ({ ...r }));
     this.notifications = DEMO_TENANT_NOTIFICATIONS.map((n) => ({ ...n }));
+    this.deviceMap = new Map(DEMO_DEVICES.map((d) => [d.id, { ...d }]));
   }
 
   private resolveProfile(tenantProfileId?: string, userEmail?: string): TenantProfile {
@@ -142,12 +154,15 @@ export class DemoTenantStore {
 
     const accessPoints = this.getPermittedAccessPoints(profile);
     const apIds = new Set(accessPoints.map((a) => a.id));
-    const assignedDevices: SmartLockDevice[] = DEMO_DEVICES.filter(
-      (d) =>
-        d.organisationId === profile.organisationId &&
-        d.accessPointId !== null &&
-        apIds.has(d.accessPointId)
-    );
+    const assignedDevices: SmartLockDevice[] = Array.from(this.deviceMap.values())
+      .filter(
+        (d) =>
+          d.organisationId === profile.organisationId &&
+          d.accessPointId !== null &&
+          apIds.has(d.accessPointId) &&
+          d.commissioningStatus !== 'decommissioned'
+      )
+      .map((d) => ({ ...d }));
 
     const householdMembers = this.householdMembers.filter(
       (h) => h.tenantProfileId === profile.id && h.organisationId === profile.organisationId
@@ -470,14 +485,91 @@ export class DemoTenantStore {
       accessPointName: device.accessPointName,
       actorName: profile.fullName,
       actorType: 'Tenant',
-      outcome: 'Physically Verified (Simulated)',
-      method: 'Simulated Resident Command',
+      outcome: 'Your door was unlocked (Simulated)',
+      method: 'Mavada Resident App (Simulated)',
       isSimulated: true,
       occurredAt: formatNow(),
     };
 
     this.accessEvents.unshift(event);
     return event;
+  }
+
+  executeResidentLockCommand(
+    deviceCode: string,
+    action: 'unlock' | 'lock',
+    tenantProfileId?: string,
+    userEmail?: string
+  ): ResidentLockCommandResult {
+    const profile = this.resolveProfile(tenantProfileId, userEmail);
+    if (!profile.unitId) {
+      throw new Error('Your residence unit is not linked to a smart lock yet.');
+    }
+    if (profile.accessStatus !== 'active') {
+      throw new Error("You don't have permission to perform this action.");
+    }
+
+    const device = this.deviceMap.get(deviceCode);
+    if (!device || device.organisationId !== profile.organisationId) {
+      throw new Error("You don't have permission to control this lock.");
+    }
+
+    const permittedApIds = new Set(this.getPermittedAccessPoints(profile).map((a) => a.id));
+    if (!device.accessPointId || !permittedApIds.has(device.accessPointId)) {
+      throw new Error("You don't have permission to control this door.");
+    }
+
+    if (device.connectivity === 'offline_simulated') {
+      throw new Error('Your smart lock is not responding. Check your connection.');
+    }
+
+    if (device.maintenanceStatus === 'faulty' || device.maintenanceStatus === 'retired') {
+      throw new Error('This lock is under maintenance. Contact estate support for help.');
+    }
+
+    if (device.physicalState === 'interlock_hold') {
+      throw new Error('Safety hold is active on this gate. Remote opening is paused.');
+    }
+
+    const nowLabel = formatNow();
+    const nextState: 'locked' | 'unlocked' = action === 'unlock' ? 'unlocked' : 'locked';
+    this.deviceMap.set(device.id, {
+      ...device,
+      physicalState: nextState,
+      doorSensorState: action === 'unlock' ? 'open' : 'closed',
+      lastCommunication: `${nowLabel} (Simulated)`,
+    });
+
+    const outcome =
+      action === 'unlock'
+        ? 'Your door was unlocked (Simulated)'
+        : 'Your door was locked (Simulated)';
+
+    this.accessEvents.unshift({
+      id: makeId('va-evt'),
+      organisationId: profile.organisationId,
+      unitId: profile.unitId,
+      tenantProfileId: profile.id,
+      invitationId: null,
+      accessPointId: device.accessPointId,
+      accessPointName: device.accessPointName,
+      actorName: profile.fullName,
+      actorType: 'Tenant',
+      outcome,
+      method: 'Mavada Resident App (Simulated)',
+      isSimulated: true,
+      occurredAt: nowLabel,
+    });
+
+    return {
+      ok: true,
+      confirmedPhysicalChange: true,
+      lifecycleState: 'physically_confirmed',
+      physicalState: nextState,
+      isSimulated: true,
+      updatedAt: nowLabel,
+      message: outcome,
+    };
   }
 
   createRequest(
@@ -741,4 +833,23 @@ export async function markAllTenantNotificationsRead(
     return;
   }
   demoTenantStore.markAllNotificationsRead(undefined, userEmail);
+}
+
+export async function sendTenantLockCommand(
+  auth: ServiceAuthContext,
+  deviceCode: string,
+  action: 'unlock' | 'lock',
+  userEmail?: string
+): Promise<ResidentLockCommandResult> {
+  if (auth.supabaseEnabled && auth.accessToken) {
+    return tenantApiRequest<ResidentLockCommandResult>(
+      `/api/tenant/locks/${encodeURIComponent(deviceCode)}/command`,
+      auth.accessToken,
+      {
+        method: 'POST',
+        body: JSON.stringify({ action }),
+      }
+    );
+  }
+  return demoTenantStore.executeResidentLockCommand(deviceCode, action, undefined, userEmail);
 }

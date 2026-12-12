@@ -2,16 +2,20 @@ import React, { useMemo, useState } from 'react';
 import {
   Ban,
   CalendarClock,
+  Check,
   CheckCircle2,
+  Copy,
   DoorOpen,
-  History,
   KeyRound,
   Phone,
   Plus,
+  Share2,
   ShieldAlert,
   UserCheck,
+  Users,
 } from 'lucide-react';
 import { DEVICE_TYPE_LABELS } from '../../data/demoData';
+import type { TenantCopy, TenantLanguage } from '../../i18n/tenantCopy';
 import type { ServiceAuthContext } from '../../services/propertyService';
 import {
   createVisitorInvitation,
@@ -26,11 +30,12 @@ import type {
   VisitorInvitationRecord,
   VisitorInvitationStatus,
 } from '../../types/portal';
-import { SectionCard } from '../ui/Card';
 import { FormField, TextAreaInput, TextInput } from '../ui/FormControls';
 import { Modal } from '../ui/Modal';
 
 interface VisitorManagementViewProps {
+  lang: TenantLanguage;
+  copy: TenantCopy;
   invitations: VisitorInvitationRecord[];
   accessEvents: VisitorAccessEvent[];
   accessPoints: AccessPoint[];
@@ -47,17 +52,7 @@ interface VisitorManagementViewProps {
   }) => void;
 }
 
-const STATUS_LABEL: Record<VisitorInvitationStatus, string> = {
-  active: 'Active',
-  expired: 'Expired',
-  revoked: 'Revoked',
-};
-
-const STATUS_STYLE: Record<VisitorInvitationStatus, string> = {
-  active: 'text-emerald-700',
-  expired: 'text-slate-500',
-  revoked: 'text-red-700',
-};
+type DurationPreset = '2h' | '8h' | '24h' | 'custom';
 
 function defaultDateTimeLocal(offsetHours: number): string {
   const d = new Date(Date.now() + offsetHours * 60 * 60 * 1000);
@@ -66,6 +61,8 @@ function defaultDateTimeLocal(offsetHours: number): string {
 }
 
 export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
+  lang,
+  copy,
   invitations,
   accessEvents,
   accessPoints,
@@ -77,8 +74,11 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
   onRefresh,
   onNotify,
 }) => {
-  const [statusFilter, setStatusFilter] = useState<'all' | VisitorInvitationStatus>('all');
+  const [statusFilter, setStatusFilter] = useState<'active' | 'all' | 'expired' | 'revoked'>(
+    () => (invitations.some((i) => i.status === 'active') ? 'active' : 'all')
+  );
   const [createOpen, setCreateOpen] = useState(false);
+  const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
 
   const [visitorName, setVisitorName] = useState('');
   const [visitorPhone, setVisitorPhone] = useState('');
@@ -86,11 +86,16 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
   const [selectedApIds, setSelectedApIds] = useState<string[]>(() =>
     accessPoints.map((a) => a.id)
   );
+  const [durationPreset, setDurationPreset] = useState<DurationPreset>('8h');
   const [validFrom, setValidFrom] = useState(() => defaultDateTimeLocal(0));
-  const [validUntil, setValidUntil] = useState(() => defaultDateTimeLocal(6));
+  const [validUntil, setValidUntil] = useState(() => defaultDateTimeLocal(8));
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [pendingRevoke, setPendingRevoke] = useState<VisitorInvitationRecord | null>(null);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
 
   const counts = useMemo(
     () => ({
@@ -112,13 +117,41 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
     [accessEvents]
   );
 
+  const statusLabel: Record<VisitorInvitationStatus, string> = {
+    active: copy.visitors.statusActive,
+    expired: copy.visitors.statusExpired,
+    revoked: copy.visitors.statusRevoked,
+  };
+
+  const statusStyle: Record<VisitorInvitationStatus, string> = {
+    active: 'text-emerald-700',
+    expired: 'text-slate-500',
+    revoked: 'text-red-700',
+  };
+
+  const applyDurationPreset = (preset: DurationPreset) => {
+    setDurationPreset(preset);
+    if (preset === '2h') {
+      setValidFrom(defaultDateTimeLocal(0));
+      setValidUntil(defaultDateTimeLocal(2));
+    } else if (preset === '8h') {
+      setValidFrom(defaultDateTimeLocal(0));
+      setValidUntil(defaultDateTimeLocal(8));
+    } else if (preset === '24h') {
+      setValidFrom(defaultDateTimeLocal(0));
+      setValidUntil(defaultDateTimeLocal(24));
+    }
+  };
+
   const openCreateModal = () => {
+    setWizardStep(1);
     setVisitorName('');
     setVisitorPhone('');
     setVisitorEmail('');
     setSelectedApIds(accessPoints.map((a) => a.id));
+    setDurationPreset('8h');
     setValidFrom(defaultDateTimeLocal(0));
-    setValidUntil(defaultDateTimeLocal(6));
+    setValidUntil(defaultDateTimeLocal(8));
     setNotes('');
     setFormError(null);
     setCreateOpen(true);
@@ -130,25 +163,52 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
     );
   };
 
-  const handleCreateInvitation = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (visitorName.trim().length < 2) {
-      setFormError('Enter the visitor full name.');
-      return;
-    }
-    if (visitorPhone.trim().length < 4) {
-      setFormError('Enter a valid visitor phone number.');
-      return;
-    }
-    if (selectedApIds.length === 0) {
-      setFormError('Select at least one permitted access point.');
-      return;
-    }
-    if (new Date(validUntil) <= new Date(validFrom)) {
-      setFormError('Access expiry time must be after the start time.');
+  const handleNextStep = () => {
+    setFormError(null);
+    if (wizardStep === 1) {
+      if (visitorName.trim().length < 2) {
+        setFormError(
+          lang === 'sw' ? 'Weka jina kamili la mgeni.' : 'Please enter the visitor full name.'
+        );
+        return;
+      }
+      if (visitorPhone.trim().length < 4) {
+        setFormError(
+          lang === 'sw' ? 'Weka namba ya simu ya mgeni.' : 'Please enter a visitor phone number.'
+        );
+        return;
+      }
+      setWizardStep(2);
       return;
     }
 
+    if (wizardStep === 2) {
+      if (selectedApIds.length === 0) {
+        setFormError(
+          lang === 'sw'
+            ? 'Chagua angalau mlango au lango moja.'
+            : 'Please select at least one permitted door or gate.'
+        );
+        return;
+      }
+      if (new Date(validUntil) <= new Date(validFrom)) {
+        setFormError(
+          lang === 'sw'
+            ? 'Muda wa kuisha lazima uwe baada ya muda wa kuanza.'
+            : 'End time must be after start time.'
+        );
+        return;
+      }
+      setWizardStep(3);
+    }
+  };
+
+  const handleCreateInvitation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (wizardStep !== 3) {
+      handleNextStep();
+      return;
+    }
     setFormError(null);
     setSubmitting(true);
     try {
@@ -167,32 +227,92 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
       );
       onNotify({
         tone: 'success',
-        title: 'Visitor Invitation Issued',
-        message: `${created.visitorName} · Simulated PIN ${created.pinCode}`,
+        title: lang === 'sw' ? 'PIN ya mgeni imeundwa' : 'Visitor PIN Created',
+        message: `${created.visitorName} · PIN ${created.pinCode}`,
       });
       await onRefresh();
+      setStatusFilter('active');
       setCreateOpen(false);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Unable to create visitor invitation.');
+      setFormError(
+        err instanceof Error ? err.message : 'Unable to create visitor invitation.'
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleRevoke = async (inv: VisitorInvitationRecord) => {
+  const handleConfirmRevoke = async () => {
+    if (!pendingRevoke) return;
+    const inv = pendingRevoke;
+    setRevokingId(inv.id);
     try {
       await revokeVisitorInvitation(authCtx, inv.id, userEmail);
+      setPendingRevoke(null);
       onNotify({
         tone: 'info',
-        title: 'Invitation Revoked',
-        message: `${inv.visitorName} (PIN ${inv.pinCode}) can no longer check in.`,
+        title: lang === 'sw' ? 'Ruhusa imefutwa' : 'Visitor Pass Cancelled',
+        message: `${inv.visitorName} (PIN ${inv.pinCode})`,
       });
       await onRefresh();
     } catch (err) {
       onNotify({
         tone: 'alert',
-        title: 'Revocation Failed',
-        message: err instanceof Error ? err.message : 'Unable to revoke invitation.',
+        title: lang === 'sw' ? 'Imeshindwa kufuta' : 'Cancellation Failed',
+        message: err instanceof Error ? err.message : 'Unable to cancel invitation.',
+      });
+    } finally {
+      setRevokingId(null);
+    }
+  };
+
+  const handleCopyPin = async (inv: VisitorInvitationRecord) => {
+    try {
+      await navigator.clipboard.writeText(inv.pinCode);
+      setCopiedId(inv.id);
+      setTimeout(() => {
+        setCopiedId((curr) => (curr === inv.id ? null : curr));
+      }, 2000);
+    } catch {
+      onNotify({
+        tone: 'info',
+        title: `${copy.visitors.pinLabel}: ${inv.pinCode}`,
+      });
+    }
+  };
+
+  const handleSharePass = async (inv: VisitorInvitationRecord) => {
+    const shareText = `Mavada SmartLock Guest Pass\nVisitor: ${inv.visitorName}\nEstate: ${
+      estate?.name ?? 'Residence'
+    } (${unit?.unitCode ?? 'Unit'})\nDoors: ${inv.accessPointLabel}\nPIN: ${inv.pinCode}\nValid: ${inv.validFrom.replace(
+      'T',
+      ' '
+    )} to ${inv.validUntil.replace('T', ' ')}`;
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `Guest Pass for ${inv.visitorName}`,
+          text: shareText,
+        });
+        return;
+      } catch {
+        // User cancelled or share unsupported; fall back to clipboard
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareText);
+      onNotify({
+        tone: 'success',
+        title: lang === 'sw' ? 'Maelezo yamenakiliwa' : 'Visitor Pass Details Copied',
+        message: lang === 'sw' ? 'Bandika kwenye WhatsApp au SMS.' : 'Ready to paste into WhatsApp or SMS.',
+      });
+    } catch {
+      onNotify({
+        tone: 'info',
+        title: `PIN: ${inv.pinCode}`,
+        message: inv.accessPointLabel,
       });
     }
   };
@@ -208,8 +328,8 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
       onNotify({
         tone: result.allowed ? 'success' : 'warning',
         title: result.allowed
-          ? `Simulated Check-In: ${inv.visitorName}`
-          : `Access Blocked: ${inv.visitorName}`,
+          ? `${inv.visitorName} (Simulated)`
+          : `${inv.visitorName}`,
         message: result.outcome,
       });
       await onRefresh();
@@ -222,148 +342,213 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
     }
   };
 
+  const selectedDoorNames = useMemo(
+    () =>
+      accessPoints
+        .filter((ap) => selectedApIds.includes(ap.id))
+        .map((ap) => ap.name)
+        .join(' · '),
+    [accessPoints, selectedApIds]
+  );
+
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Invitations List */}
-        <div className="lg:col-span-7 space-y-4">
-          <SectionCard
-            title="Visitor Invitations"
-            description={`${estate?.name ?? 'Property'} · ${unit?.unitCode ?? 'Assigned Unit'} · Simulated PIN passes`}
-            noPadding
-            action={
-              <button
-                type="button"
-                disabled={!tenantAccessActive || accessPoints.length === 0}
-                onClick={openCreateModal}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#0A192F] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#112442] disabled:opacity-50 cursor-pointer whitespace-nowrap"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>Invite Visitor</span>
-              </button>
-            }
+      {/* Top Action Header */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <h1 className="font-display text-xl font-bold text-[#0A192F]">
+              {copy.visitors.title}
+            </h1>
+            <p className="mt-1 text-sm text-slate-600">{copy.visitors.subtitle}</p>
+          </div>
+          <button
+            type="button"
+            disabled={!tenantAccessActive || accessPoints.length === 0}
+            onClick={openCreateModal}
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#0A192F] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#112645] disabled:opacity-50 cursor-pointer shrink-0"
           >
-            {/* Status Filter Bar */}
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 bg-slate-50/70 px-5 py-3">
-              {(
-                [
-                  ['all', `All (${counts.all})`],
-                  ['active', `Active (${counts.active})`],
-                  ['expired', `Expired (${counts.expired})`],
-                  ['revoked', `Revoked (${counts.revoked})`],
-                ] as const
-              ).map(([tab, label]) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setStatusFilter(tab)}
-                  className={`min-h-[34px] rounded-md px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                    statusFilter === tab
-                      ? 'bg-[#0A192F] text-white'
-                      : 'bg-white text-slate-600 border border-slate-200 hover:text-slate-900'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>{copy.visitors.inviteButton}</span>
+          </button>
+        </div>
 
-            {filteredInvitations.length === 0 ? (
-              <div className="px-6 py-10 text-center">
-                <p className="font-display text-sm font-semibold text-slate-900">
-                  No {statusFilter === 'all' ? '' : statusFilter} visitor invitations
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  Create a time-limited visitor invitation to issue a temporary simulated access PIN.
-                </p>
+        {/* Status Filter Buttons */}
+        <div className="mt-4 flex flex-wrap gap-2">
+          {(
+            [
+              ['active', copy.visitors.tabActive(counts.active)],
+              ['all', copy.visitors.tabAll(counts.all)],
+              ['expired', copy.visitors.tabExpired(counts.expired)],
+              ['revoked', copy.visitors.tabRevoked(counts.revoked)],
+            ] as const
+          ).map(([tab, label]) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setStatusFilter(tab)}
+              className={`min-h-[40px] rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                statusFilter === tab
+                  ? 'bg-[#0A192F] text-white'
+                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Passes List */}
+        <div className="lg:col-span-7 space-y-4">
+          {filteredInvitations.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center shadow-sm space-y-3">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-700">
+                <Users className="h-6 w-6" aria-hidden="true" />
               </div>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {filteredInvitations.map((inv) => (
-                  <article key={inv.id} className="px-5 py-4 space-y-3">
-                    <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className={`font-semibold ${STATUS_STYLE[inv.status]}`}>
-                            {STATUS_LABEL[inv.status]}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                            PIN: {inv.pinCode} (Simulated)
-                          </span>
-                        </div>
-                        <h3 className="mt-1 font-display text-sm font-semibold text-slate-900">
+              <h2 className="font-display text-base font-semibold text-[#0A192F]">
+                {statusFilter === 'active'
+                  ? copy.visitors.emptyActiveTitle
+                  : copy.visitors.emptyAllTitle}
+              </h2>
+              <p className="mx-auto max-w-sm text-sm text-slate-500">
+                {statusFilter === 'active'
+                  ? copy.visitors.emptyActiveBody
+                  : copy.visitors.emptyAllBody}
+              </p>
+              {tenantAccessActive && accessPoints.length > 0 && (
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={openCreateModal}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0A192F] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#112645] cursor-pointer"
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    <span>{copy.visitors.inviteButton}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {filteredInvitations.map((inv) => {
+                const isCopied = copiedId === inv.id;
+                return (
+                  <article
+                    key={inv.id}
+                    className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
+                  >
+                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                      <div>
+                        <p className={`text-xs font-bold ${statusStyle[inv.status]}`}>
+                          {statusLabel[inv.status]}
+                        </p>
+                        <h3 className="mt-1 font-display text-lg font-bold text-[#0A192F]">
                           {inv.visitorName}
                         </h3>
-                        <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                          <span className="inline-flex items-center gap-1">
-                            <Phone className="h-3 w-3" aria-hidden="true" />
-                            {inv.visitorPhone}
-                          </span>
-                          {inv.visitorEmail && <span>· {inv.visitorEmail}</span>}
+                        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-600">
+                          <Phone className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                          <span>{inv.visitorPhone}</span>
                         </p>
                       </div>
 
-                      <div className="text-xs text-slate-500 tabular-nums sm:text-right shrink-0">
-                        <p className="inline-flex items-center gap-1 font-medium text-slate-700">
-                          <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>
-                            {inv.validFrom.replace('T', ' ')} → {inv.validUntil.replace('T', ' ')}
-                          </span>
+                      {/* Clear PIN Box */}
+                      <div className="rounded-xl border border-sky-200 bg-sky-50/70 px-4 py-2.5 text-left sm:text-right">
+                        <p className="text-[11px] font-medium text-sky-800">
+                          {copy.visitors.pinLabel}
                         </p>
-                        {inv.revokedAt && (
-                          <p className="text-red-700">Revoked {inv.revokedAt.slice(0, 16).replace('T', ' ')}</p>
-                        )}
+                        <p className="mt-0.5 font-mono text-xl font-bold tracking-widest text-[#0A192F] tabular-nums">
+                          {inv.pinCode}
+                        </p>
                       </div>
                     </div>
 
-                    <p className="text-xs text-slate-600">
-                      <span className="font-medium text-slate-700">Permitted Access Points:</span>{' '}
-                      {inv.accessPointLabel}
-                    </p>
-                    {inv.notes && (
-                      <p className="text-xs text-slate-500">Note: {inv.notes}</p>
-                    )}
+                    <div className="space-y-1.5 rounded-xl bg-slate-50 p-3.5 text-xs text-slate-700">
+                      <p className="flex items-center gap-1.5 font-medium">
+                        <CalendarClock className="h-3.5 w-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+                        <span className="tabular-nums">
+                          {inv.validFrom.slice(0, 16).replace('T', ' ')} →{' '}
+                          {inv.validUntil.slice(0, 16).replace('T', ' ')}
+                        </span>
+                      </p>
+                      <p>
+                        <span className="font-semibold text-slate-900">
+                          {copy.visitors.permittedDoors}:
+                        </span>{' '}
+                        {inv.accessPointLabel}
+                      </p>
+                      {inv.notes && (
+                        <p className="text-slate-500">{inv.notes}</p>
+                      )}
+                    </div>
 
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyPin(inv)}
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
+                      >
+                        {isCopied ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+                        )}
+                        <span>{isCopied ? copy.visitors.pinCopied : copy.visitors.copyPin}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void handleSharePass(inv)}
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
+                      >
+                        <Share2 className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+                        <span>{copy.visitors.sharePass}</span>
+                      </button>
+
                       <button
                         type="button"
                         onClick={() => void handleSimulateVisitorCheckIn(inv)}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 cursor-pointer"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer"
                       >
-                        <DoorOpen className="h-3.5 w-3.5 text-blue-700" aria-hidden="true" />
-                        <span>Simulate Visitor Access</span>
+                        <DoorOpen className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+                        <span>{copy.visitors.testCheckIn}</span>
                       </button>
 
                       {inv.status === 'active' && (
                         <button
                           type="button"
-                          onClick={() => void handleRevoke(inv)}
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                          onClick={() => setPendingRevoke(inv)}
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
                         >
                           <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Revoke Invitation</span>
+                          <span>{copy.visitors.revokeAccess}</span>
                         </button>
                       )}
                     </div>
                   </article>
-                ))}
-              </div>
-            )}
-          </SectionCard>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {/* Visitor Access History */}
+        {/* Visitor Arrival History */}
         <div className="lg:col-span-5">
-          <SectionCard
-            title="Visitor Access History"
-            description="Recorded simulated visitor check-ins and blocked attempts"
-            noPadding
-          >
+          <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="border-b border-slate-100 px-5 py-4">
+              <h2 className="font-display text-base font-semibold text-[#0A192F]">
+                {copy.visitors.historyTitle}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">{copy.visitors.historySubtitle}</p>
+            </div>
+
             {visitorOnlyEvents.length === 0 ? (
-              <div className="px-5 py-10 text-center text-xs text-slate-500">
-                No visitor access events recorded yet. Use Simulate Visitor Access on an invitation
-                to log a gate or door check-in.
+              <div className="px-5 py-10 text-center space-y-1.5">
+                <p className="text-sm font-semibold text-slate-800">
+                  {copy.visitors.emptyHistoryTitle}
+                </p>
+                <p className="text-xs text-slate-500">{copy.visitors.emptyHistoryBody}</p>
               </div>
             ) : (
               <div className="divide-y divide-slate-100">
@@ -373,150 +558,282 @@ export const VisitorManagementView: React.FC<VisitorManagementViewProps> = ({
                     <div key={evt.id} className="px-5 py-4 space-y-1">
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
-                          <UserCheck className="h-3.5 w-3.5 text-blue-700" aria-hidden="true" />
+                          <UserCheck className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
                           {evt.actorName}
                         </span>
                         <span className="font-mono tabular-nums text-slate-500">
-                          {evt.occurredAt.slice(0, 19).replace('T', ' ')}
+                          {evt.occurredAt.slice(0, 16).replace('T', ' ')}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-700">{evt.accessPointName}</p>
-                      <div className="flex items-center justify-between text-xs pt-0.5">
-                        <span
-                          className={`inline-flex items-center gap-1 font-medium ${
-                            isDenied ? 'text-red-700' : 'text-emerald-700'
-                          }`}
-                        >
-                          {isDenied ? (
-                            <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-                          ) : (
-                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          )}
-                          <span>{evt.outcome}</span>
-                        </span>
-                        <span className="text-slate-400">{evt.method}</span>
-                      </div>
+                      <p className="text-xs text-slate-600">{evt.accessPointName}</p>
+                      <p
+                        className={`inline-flex items-center gap-1 pt-0.5 text-xs font-semibold ${
+                          isDenied ? 'text-red-700' : 'text-emerald-700'
+                        }`}
+                      >
+                        {isDenied ? (
+                          <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        <span>{evt.outcome}</span>
+                      </p>
                     </div>
                   );
                 })}
               </div>
             )}
-          </SectionCard>
+          </section>
         </div>
       </div>
 
-      {/* Create Visitor Invitation Modal */}
+      {/* Step-by-Step 3-Step Invitation Wizard Modal */}
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Create Visitor Invitation"
-        subtitle={`${estate?.name ?? 'Estate'} · ${unit?.unitCode ?? 'Assigned Unit'} · Simulated PIN`}
+        title={
+          wizardStep === 1
+            ? copy.visitors.step1Title
+            : wizardStep === 2
+            ? copy.visitors.step2Title
+            : copy.visitors.step3Title
+        }
+        subtitle={`${copy.visitors.stepOf(wizardStep, 3)} · ${estate?.name ?? 'Estate'} (${
+          unit?.unitCode ?? 'Unit'
+        })`}
       >
         <form onSubmit={handleCreateInvitation} className="space-y-4">
+          {/* Progress Indicator */}
+          <div className="grid grid-cols-3 gap-2" aria-hidden="true">
+            {[1, 2, 3].map((step) => (
+              <div
+                key={step}
+                className={`h-1.5 rounded-full transition-colors ${
+                  step <= wizardStep ? 'bg-[#0A192F]' : 'bg-slate-200'
+                }`}
+              />
+            ))}
+          </div>
+
           {formError && (
-            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+            <p
+              role="alert"
+              className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+            >
               {formError}
             </p>
           )}
 
-          <FormField id="vis-name" label="Visitor Full Name">
-            <TextInput
-              id="vis-name"
-              value={visitorName}
-              onChange={(e) => setVisitorName(e.target.value)}
-              placeholder="e.g. Grace Njeri"
-            />
-          </FormField>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FormField id="vis-phone" label="Visitor Phone Contact">
-              <TextInput
-                id="vis-phone"
-                value={visitorPhone}
-                onChange={(e) => setVisitorPhone(e.target.value)}
-                placeholder="+254 712 345 678"
-              />
-            </FormField>
-            <FormField id="vis-email" label="Visitor Email (Optional)">
-              <TextInput
-                id="vis-email"
-                type="email"
-                value={visitorEmail}
-                onChange={(e) => setVisitorEmail(e.target.value)}
-                placeholder="visitor@example.com"
-              />
-            </FormField>
-          </div>
-
-          <div>
-            <p className="block text-xs font-medium text-slate-700">
-              Permitted Property &amp; Access Points ({estate?.name ?? 'Assigned Estate'})
-            </p>
-            <div className="mt-2 space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-              {accessPoints.map((ap) => (
-                <label key={ap.id} className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={selectedApIds.includes(ap.id)}
-                    onChange={() => toggleAccessPoint(ap.id)}
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700"
-                  />
-                  <span>
-                    <span className="font-medium text-slate-900">{ap.name}</span>{' '}
-                    <span className="text-slate-500">({DEVICE_TYPE_LABELS[ap.deviceType]})</span>
-                  </span>
-                </label>
-              ))}
+          {wizardStep === 1 && (
+            <div className="space-y-4">
+              <FormField id="vis-name" label={copy.visitors.nameLabel}>
+                <TextInput
+                  id="vis-name"
+                  value={visitorName}
+                  onChange={(e) => setVisitorName(e.target.value)}
+                  placeholder={copy.visitors.namePlaceholder}
+                  autoFocus
+                />
+              </FormField>
+              <FormField id="vis-phone" label={copy.visitors.phoneLabel}>
+                <TextInput
+                  id="vis-phone"
+                  value={visitorPhone}
+                  onChange={(e) => setVisitorPhone(e.target.value)}
+                  placeholder={copy.visitors.phonePlaceholder}
+                />
+              </FormField>
+              <FormField id="vis-notes" label={copy.visitors.notesLabel}>
+                <TextAreaInput
+                  id="vis-notes"
+                  rows={2}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder={copy.visitors.notesPlaceholder}
+                />
+              </FormField>
             </div>
-          </div>
+          )}
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FormField id="vis-from" label="Access Start Date & Time">
-              <TextInput
-                id="vis-from"
-                type="datetime-local"
-                value={validFrom}
-                onChange={(e) => setValidFrom(e.target.value)}
-              />
-            </FormField>
-            <FormField id="vis-until" label="Access Expiry Date & Time">
-              <TextInput
-                id="vis-until"
-                type="datetime-local"
-                value={validUntil}
-                onChange={(e) => setValidUntil(e.target.value)}
-              />
-            </FormField>
-          </div>
+          {wizardStep === 2 && (
+            <div className="space-y-4">
+              <div>
+                <p className="mb-2 text-xs font-semibold text-slate-700">
+                  {copy.visitors.durationLabel}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      ['2h', copy.visitors.duration2h],
+                      ['8h', copy.visitors.duration8h],
+                      ['24h', copy.visitors.duration24h],
+                      ['custom', copy.visitors.durationCustom],
+                    ] as const
+                  ).map(([presetKey, label]) => (
+                    <button
+                      key={presetKey}
+                      type="button"
+                      onClick={() => applyDurationPreset(presetKey)}
+                      className={`min-h-[44px] rounded-xl px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                        durationPreset === presetKey
+                          ? 'bg-[#0A192F] text-white'
+                          : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-          <FormField id="vis-notes" label="Visit Purpose / Gate Notes (Optional)">
-            <TextAreaInput
-              id="vis-notes"
-              rows={2}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. Delivery, plumbing visit, family guest..."
-            />
-          </FormField>
+              {durationPreset === 'custom' && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <FormField id="vis-from" label={copy.visitors.startLabel}>
+                    <TextInput
+                      id="vis-from"
+                      type="datetime-local"
+                      value={validFrom}
+                      onChange={(e) => setValidFrom(e.target.value)}
+                    />
+                  </FormField>
+                  <FormField id="vis-until" label={copy.visitors.endLabel}>
+                    <TextInput
+                      id="vis-until"
+                      type="datetime-local"
+                      value={validUntil}
+                      onChange={(e) => setValidUntil(e.target.value)}
+                    />
+                  </FormField>
+                </div>
+              )}
 
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setCreateOpen(false)}
-              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0A192F] px-4 py-2 text-xs font-medium text-white hover:bg-[#112442] disabled:opacity-60 cursor-pointer"
-            >
-              <KeyRound className="h-4 w-4" aria-hidden="true" />
-              <span>{submitting ? 'Generating Pass...' : 'Issue Visitor Invitation'}</span>
-            </button>
+              <div>
+                <p className="mb-2 text-xs font-semibold text-slate-700">
+                  {copy.visitors.doorsLabel}
+                </p>
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                  {accessPoints.map((ap) => (
+                    <label
+                      key={ap.id}
+                      className="flex min-h-[40px] items-center gap-3 text-xs text-slate-700 cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedApIds.includes(ap.id)}
+                        onChange={() => toggleAccessPoint(ap.id)}
+                        className="h-4 w-4 rounded border-slate-300 text-[#0A192F]"
+                      />
+                      <span>
+                        <span className="font-semibold text-slate-900">{ap.name}</span>{' '}
+                        <span className="text-slate-500">
+                          ({DEVICE_TYPE_LABELS[ap.deviceType]})
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {wizardStep === 3 && (
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm">
+              <div>
+                <p className="text-xs text-slate-500">{copy.visitors.nameLabel}</p>
+                <p className="font-semibold text-[#0A192F]">{visitorName}</p>
+                <p className="text-xs text-slate-600">{visitorPhone}</p>
+              </div>
+              <div className="border-t border-slate-200 pt-3">
+                <p className="text-xs text-slate-500">{copy.visitors.validPeriod}</p>
+                <p className="font-mono text-xs font-semibold text-slate-800 tabular-nums">
+                  {validFrom.replace('T', ' ')} → {validUntil.replace('T', ' ')}
+                </p>
+              </div>
+              <div className="border-t border-slate-200 pt-3">
+                <p className="text-xs text-slate-500">{copy.visitors.permittedDoors}</p>
+                <p className="text-xs font-semibold text-slate-800">{selectedDoorNames}</p>
+              </div>
+              {notes.trim() && (
+                <div className="border-t border-slate-200 pt-3">
+                  <p className="text-xs text-slate-500">{copy.visitors.notesLabel}</p>
+                  <p className="text-xs text-slate-700">{notes}</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="flex justify-between gap-3 pt-2">
+            {wizardStep > 1 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setFormError(null);
+                  setWizardStep((prev) => (prev === 3 ? 2 : 1));
+                }}
+                className="min-h-[48px] rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 cursor-pointer"
+              >
+                {copy.visitors.backStep}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                className="min-h-[48px] rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 cursor-pointer"
+              >
+                {copy.home.cancel}
+              </button>
+            )}
+
+            {wizardStep < 3 ? (
+              <button
+                type="button"
+                onClick={handleNextStep}
+                className="min-h-[48px] flex-1 rounded-xl bg-[#0A192F] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#112645] cursor-pointer"
+              >
+                {copy.visitors.nextStep}
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={submitting}
+                className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#0A192F] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#112645] disabled:opacity-60 cursor-pointer"
+              >
+                <KeyRound className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {submitting ? copy.visitors.issuing : copy.visitors.confirmIssueBtn}
+                </span>
+              </button>
+            )}
           </div>
         </form>
+      </Modal>
+
+      {/* Confirmation Dialog Before Revoking Visitor Access */}
+      <Modal
+        open={Boolean(pendingRevoke)}
+        onClose={() => setPendingRevoke(null)}
+        title={copy.visitors.confirmRevokeTitle(pendingRevoke?.visitorName ?? '')}
+        footer={
+          <div className="flex w-full gap-3">
+            <button
+              type="button"
+              onClick={() => setPendingRevoke(null)}
+              className="min-h-[48px] flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 cursor-pointer"
+            >
+              {copy.home.cancel}
+            </button>
+            <button
+              type="button"
+              disabled={Boolean(revokingId)}
+              onClick={() => void handleConfirmRevoke()}
+              className="min-h-[48px] flex-1 rounded-xl bg-red-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-60 cursor-pointer"
+            >
+              {copy.visitors.confirmRevokeBtn}
+            </button>
+          </div>
+        }
+      >
+        <p className="text-sm text-slate-600">{copy.visitors.confirmRevokeBody}</p>
       </Modal>
     </div>
   );

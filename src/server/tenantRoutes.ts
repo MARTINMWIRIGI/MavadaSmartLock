@@ -39,6 +39,13 @@ const requestSchema = z.object({
   priority: z.enum(['normal', 'urgent']).default('normal'),
 });
 
+const tenantLockCommandSchema = z.object({
+  action: z.enum(['unlock', 'lock']),
+});
+
+const TENANT_CMD_HMAC_KEY =
+  process.env.COMMAND_SIGNING_SECRET || crypto.randomBytes(32).toString('hex');
+
 interface ResolvedTenantContext {
   tenantProfile: {
     id: string;
@@ -240,6 +247,61 @@ export function createTenantRouter() {
           }));
       }
 
+      let assignedDevices: Array<Record<string, unknown>> = [];
+
+      if (unit && accessPoints.length > 0) {
+        const apIds = accessPoints.map((a) => a.id);
+        const apNameMap = new Map(accessPoints.map((a) => [a.id, a.name]));
+        const { data: devRows } = await admin
+          .from('smartlock_devices')
+          .select('*')
+          .eq('organisation_id', tp.organisation_id)
+          .in('access_point_id', apIds)
+          .neq('commissioning_status', 'decommissioned')
+          .order('device_code');
+
+        assignedDevices = (devRows ?? []).map((row) => {
+          const apId = row.access_point_id ? String(row.access_point_id) : null;
+          const apName = (apId && apNameMap.get(apId)) || 'Assigned Access Point';
+          return {
+            id: String(row.device_code),
+            serialNumber: String(row.serial_number),
+            accessPointId: apId,
+            accessPointName: apName,
+            organisationId: String(row.organisation_id),
+            estateId: row.estate_id ? String(row.estate_id) : null,
+            estateName: estate?.name ?? 'Residence',
+            locationLabel: building ? `${building.name} · ${unit.unit_code}` : apName,
+            deviceType: row.device_type,
+            modelName: row.model_name ? String(row.model_name) : undefined,
+            connectivity: row.connectivity_status,
+            transportMode: row.transport_mode,
+            supportsBattery: Boolean(row.supports_battery),
+            batteryPercent:
+              row.battery_percent === null || row.battery_percent === undefined
+                ? null
+                : Number(row.battery_percent),
+            firmwareVersion: String(row.firmware_version),
+            installedAt: row.installed_at ? String(row.installed_at) : 'Installed',
+            lastCommunication: row.last_communication_at
+              ? `${String(row.last_communication_at).slice(0, 19).replace('T', ' ')}${
+                  row.is_simulated ? ' (Simulated)' : ''
+                }`
+              : '—',
+            physicalState: row.physical_state,
+            doorSensorState: row.door_sensor_state ?? 'closed',
+            maintenanceStatus: row.maintenance_status ?? 'operational',
+            commissioningStatus: row.commissioning_status ?? 'commissioned',
+            supportsBiometricLocalOnly: Boolean(row.supports_biometric_local_only),
+            hasDoorSensor: Boolean(row.has_door_sensor),
+            hasTamperSensor: Boolean(row.has_tamper_sensor),
+            supportsSafetyInterlock: Boolean(row.supports_safety_interlock),
+            isSimulated: Boolean(row.is_simulated),
+            simulationTag: 'SIMULATED',
+          };
+        });
+      }
+
       const nowIso = new Date().toISOString();
 
       return res.json({
@@ -283,7 +345,7 @@ export function createTenantRouter() {
             }
           : null,
         accessPoints,
-        assignedDevices: [],
+        assignedDevices,
         householdMembers: (hhRes.data ?? []).map((h) => ({
           id: h.id,
           organisationId: h.organisation_id,
@@ -765,6 +827,228 @@ export function createTenantRouter() {
       .eq('tenant_profile_id', ctx.tenantProfile.id);
 
     return res.json({ ok: true });
+  });
+
+  // Tenant Smart Lock Command (Strictly scoped to active tenant's own unit & permitted estate gates)
+  router.post('/locks/:deviceCode/command', async (req: AuthedRequest, res) => {
+    const caller = req.caller!;
+    const ctx = await resolveOwnTenantProfile(caller.userId, caller.email);
+    if (!ctx || !ctx.tenantProfile.unit_id) {
+      return res.status(403).json({
+        error: 'You do not have an assigned residence lock to control.',
+      });
+    }
+    const tp = ctx.tenantProfile;
+    if (tp.access_status !== 'active') {
+      return res.status(403).json({
+        error: "You don't have permission to perform this action while your access is paused.",
+      });
+    }
+
+    const parsed = tenantLockCommandSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Invalid door command request.' });
+    }
+
+    const admin = getSupabaseAdmin()!;
+    const { data: unit } = await admin
+      .from('units')
+      .select('id, estate_id, building_id')
+      .eq('id', tp.unit_id)
+      .eq('organisation_id', tp.organisation_id)
+      .maybeSingle();
+
+    if (!unit) {
+      return res.status(404).json({ error: 'Your assigned residence unit could not be found.' });
+    }
+
+    const { data: device } = await admin
+      .from('smartlock_devices')
+      .select('*')
+      .eq('device_code', req.params.deviceCode.toUpperCase())
+      .eq('organisation_id', tp.organisation_id)
+      .maybeSingle();
+
+    if (!device || !device.access_point_id) {
+      return res.status(403).json({
+        error: "You don't have permission to control this lock.",
+      });
+    }
+
+    const { data: ap } = await admin
+      .from('access_points')
+      .select('id, name, unit_id, building_id, estate_id')
+      .eq('id', device.access_point_id)
+      .eq('organisation_id', tp.organisation_id)
+      .eq('estate_id', unit.estate_id)
+      .maybeSingle();
+
+    const isPermittedAp =
+      ap &&
+      (ap.unit_id === unit.id ||
+        (ap.unit_id === null && (ap.building_id === null || ap.building_id === unit.building_id)));
+
+    if (!isPermittedAp) {
+      return res.status(403).json({
+        error: "You don't have permission to control a lock outside your residence.",
+      });
+    }
+
+    if (device.connectivity_status === 'offline_simulated') {
+      return res.status(409).json({
+        error: 'Your smart lock is not responding. Check your connection or contact estate security.',
+      });
+    }
+
+    if (device.maintenance_status === 'faulty' || device.maintenance_status === 'retired') {
+      return res.status(409).json({
+        error: 'This smart lock is currently under maintenance. Please contact estate management.',
+      });
+    }
+
+    if (device.physical_state === 'interlock_hold') {
+      return res.status(409).json({
+        error: 'Safety hold is active on this gate. Remote opening is paused until clear.',
+      });
+    }
+
+    const now = new Date();
+    const issuedAt = now.toISOString();
+    const expiresAt = new Date(now.getTime() + 45_000).toISOString();
+    const nonce = `nce-${crypto.randomBytes(8).toString('hex')}`;
+    const commandId = crypto.randomUUID();
+    const cleanSerial = String(device.serial_number).replace(/[^A-Z0-9]/gi, '').slice(-8);
+    const deviceKeyId = `DEV-KEY-${device.device_code}-${cleanSerial}`;
+    const canonical = [
+      commandId,
+      tp.organisation_id,
+      device.device_code,
+      device.serial_number,
+      deviceKeyId,
+      parsed.data.action,
+      nonce,
+      issuedAt,
+      expiresAt,
+    ].join('|');
+    const signature = crypto
+      .createHmac('sha256', TENANT_CMD_HMAC_KEY)
+      .update(canonical)
+      .digest('hex');
+
+    const isSimulated = Boolean(device.is_simulated);
+    const nextPhysicalState = parsed.data.action === 'unlock' ? 'unlocked' : 'locked';
+    const nextDoorState = parsed.data.action === 'unlock' ? 'open' : 'closed';
+
+    // Never falsely report physical door confirmation for non-simulated hardware before gateway telemetry arrives
+    if (!isSimulated) {
+      await admin.from('remote_access_commands').insert({
+        id: commandId,
+        organisation_id: tp.organisation_id,
+        device_id: device.id,
+        device_code: device.device_code,
+        device_serial: device.serial_number,
+        device_key_id: deviceKeyId,
+        access_point_name: ap.name,
+        actor_user_id: caller.userId,
+        actor_name: tp.full_name,
+        actor_role: 'tenant',
+        command_action: parsed.data.action,
+        lifecycle_state: 'sent',
+        nonce,
+        signature_algorithm: 'HMAC-SHA256 / Ed25519-Envelope-v1',
+        command_signature: signature,
+        issued_at: issuedAt,
+        expires_at: expiresAt,
+        is_simulated: false,
+      });
+
+      return res.status(202).json({
+        ok: true,
+        confirmedPhysicalChange: false,
+        lifecycleState: 'sent',
+        physicalState: device.physical_state,
+        isSimulated: false,
+        updatedAt: issuedAt,
+        message: 'Command sent to lock. Waiting for confirmation from the door.',
+      });
+    }
+
+    await admin.from('remote_access_commands').insert({
+      id: commandId,
+      organisation_id: tp.organisation_id,
+      device_id: device.id,
+      device_code: device.device_code,
+      device_serial: device.serial_number,
+      device_key_id: deviceKeyId,
+      access_point_name: ap.name,
+      actor_user_id: caller.userId,
+      actor_name: tp.full_name,
+      actor_role: 'tenant',
+      command_action: parsed.data.action,
+      lifecycle_state: 'physically_confirmed',
+      nonce,
+      signature_algorithm: 'HMAC-SHA256 / Ed25519-Envelope-v1',
+      command_signature: signature,
+      issued_at: issuedAt,
+      expires_at: expiresAt,
+      acknowledged_at: issuedAt,
+      physically_confirmed_at: issuedAt,
+      is_simulated: true,
+    });
+
+    await admin
+      .from('smartlock_devices')
+      .update({
+        physical_state: nextPhysicalState,
+        door_sensor_state: nextDoorState,
+        last_communication_at: issuedAt,
+      })
+      .eq('id', device.id);
+
+    const outcome =
+      parsed.data.action === 'unlock'
+        ? 'Your door was unlocked (Simulated)'
+        : 'Your door was locked (Simulated)';
+
+    const { data: evtRow } = await admin
+      .from('visitor_access_events')
+      .insert({
+        organisation_id: tp.organisation_id,
+        unit_id: tp.unit_id,
+        tenant_profile_id: tp.id,
+        access_point_id: ap.id,
+        access_point_name: ap.name,
+        actor_name: tp.full_name,
+        actor_type: 'Tenant',
+        outcome,
+        method: 'Mavada Resident App (Simulated)',
+        is_simulated: true,
+      })
+      .select('*')
+      .single();
+
+    await writeAuditLog({
+      actorUserId: caller.userId,
+      actorEmail: caller.email,
+      actorRole: 'tenant',
+      organisationId: tp.organisation_id,
+      action: `tenant_lock.${parsed.data.action}`,
+      targetType: 'smartlock_device',
+      targetId: String(device.id),
+      metadata: { deviceCode: device.device_code, accessPointName: ap.name, isSimulated: true },
+      ipAddress: req.ip,
+    });
+
+    return res.json({
+      ok: true,
+      confirmedPhysicalChange: true,
+      lifecycleState: 'physically_confirmed',
+      physicalState: nextPhysicalState,
+      isSimulated: true,
+      updatedAt: issuedAt,
+      message: outcome,
+      event: evtRow ?? null,
+    });
   });
 
   return router;
