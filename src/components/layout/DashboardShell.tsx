@@ -252,34 +252,34 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 border-b border-[#C9E0FF] bg-white/95 px-4 py-3 backdrop-blur-md sm:px-6">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <button
-                type="button"
-                onClick={handleHamburgerClick}
-                aria-label="Toggle navigation menu"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] text-[#0E148B] transition-colors hover:bg-[#DCEBFF] cursor-pointer"
-              >
-                <Menu className="h-5 w-5" />
-              </button>
-              <div className="min-w-0">
-                <p className="truncate text-xs font-medium text-[#0E148B]/80">
-                  {breadcrumbPrefix} / {currentTabTitle}
-                </p>
-                <h1 className="truncate font-display text-lg font-bold tracking-tight text-[#07102E]">
-                  {currentTabTitle}
-                </h1>
-              </div>
-            </div>
-
-            {headerActions && (
-              <div className="flex items-center gap-2 shrink-0">{headerActions}</div>
-            )}
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleHamburgerClick}
+              aria-label="Toggle navigation menu"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] text-[#0E148B] transition-colors hover:bg-[#DCEBFF] cursor-pointer"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <BrandMark size="sm" />
           </div>
         </header>
 
         <main className="flex-1 p-4 sm:p-6">
           <div className="mx-auto max-w-6xl">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="truncate text-xs font-medium text-[#0E148B]/80">
+                  {breadcrumbPrefix} / {currentTabTitle}
+                </p>
+                <h1 className="truncate font-display text-xl font-bold tracking-tight text-[#07102E]">
+                  {currentTabTitle}
+                </h1>
+              </div>
+              {headerActions && (
+                <div className="flex items-center gap-2 shrink-0">{headerActions}</div>
+              )}
+            </div>
             <TabContentTransition tabKey={activeTab} className="space-y-6">
               {children}
             </TabContentTransition>

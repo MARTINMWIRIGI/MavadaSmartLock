@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  ArrowLeft,
   ArrowRight,
   Building2,
   CheckCircle2,
@@ -60,30 +59,18 @@ export const LoginShell: React.FC<LoginShellProps> = ({
   return (
     <div className="min-h-screen bg-[#F2F7FF] text-[#111113] flex flex-col">
       <header className="sticky top-0 z-30 border-b border-[#C9E0FF] bg-white/95 px-4 py-3.5 backdrop-blur-md sm:px-6">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMenuOpen(true)}
-              aria-label="Open portal navigation menu"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] text-[#0E148B] transition-colors hover:bg-[#DCEBFF] cursor-pointer"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <Link to="/" className="whitespace-nowrap shrink-0">
-              <BrandMark />
-            </Link>
-          </div>
-          <div className="flex items-center gap-3 shrink-0">
-            {headerAction}
-            <Link
-              to="/"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#C9E0FF] bg-[#EFF6FF] px-3 text-xs font-semibold text-[#0E148B] transition-colors hover:bg-[#DCEBFF] whitespace-nowrap shrink-0"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              <span>All Portals</span>
-            </Link>
-          </div>
+        <div className="mx-auto flex max-w-6xl items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Open portal navigation menu"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] text-[#0E148B] transition-colors hover:bg-[#DCEBFF] cursor-pointer"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <Link to="/" className="whitespace-nowrap shrink-0">
+            <BrandMark size="sm" />
+          </Link>
         </div>
       </header>
 
@@ -168,7 +155,8 @@ export const LoginShell: React.FC<LoginShellProps> = ({
                 </Link>
               </nav>
 
-              <div className="border-t border-white/12 p-4">
+              <div className="border-t border-white/12 p-4 space-y-3">
+                {headerAction && <div className="flex justify-center">{headerAction}</div>}
                 <p className="text-center text-[10px] font-medium text-sky-200/80">
                   Mavada SmartLock · By Mavada Technologies
                 </p>

@@ -34,30 +34,18 @@ export const PortalGatewayPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F2F7FF] text-[#111113] flex flex-col">
       <header className="sticky top-0 z-30 border-b border-[#C9E0FF] bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMenuOpen(true)}
-              aria-label="Open portal navigation menu"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] text-[#0E148B] transition-colors hover:bg-[#DCEBFF] cursor-pointer"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <Link to="/" className="whitespace-nowrap shrink-0">
-              <BrandMark />
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <Link
-              to="/tenant/login"
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#0E148B] px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-[#132795] whitespace-nowrap shrink-0 shadow-xs"
-            >
-              <span>Sign In</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3.5 sm:px-6">
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Open portal navigation menu"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] text-[#0E148B] transition-colors hover:bg-[#DCEBFF] cursor-pointer"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <Link to="/" className="whitespace-nowrap shrink-0">
+            <BrandMark size="sm" />
+          </Link>
         </div>
       </header>
 

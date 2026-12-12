@@ -61,13 +61,6 @@ function getFirstName(fullName: string): string {
   return first || 'Resident';
 }
 
-function getInitials(fullName: string): string {
-  const parts = fullName.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'MS';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
 export const TenantDashboardPage: React.FC = () => {
   const { user, accessToken, supabaseEnabled, signOut } = useAuth();
   const { notify } = useNotification();
@@ -265,72 +258,26 @@ export const TenantDashboardPage: React.FC = () => {
     { id: 'profile', label: copy.nav.profile, icon: User },
   ];
 
-  const activeNavTitle =
-    navItems.find((i) => i.id === activeTab)?.label ?? copy.nav.home;
-
   return (
     <div className="min-h-screen bg-[#F2F7FF] text-[#111113] flex flex-col pb-10">
-      {/* Compact Blue-Themed Header with Hamburger Menu */}
+      {/* Minimal Header: Hamburger Menu Icon + Mavada SmartLock */}
       <header className="sticky top-0 z-30 border-b border-[#C9E0FF] bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex h-15 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              aria-label="Open navigation menu"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] text-[#0E148B] transition-colors hover:bg-[#DCEBFF] cursor-pointer"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('home')}
-              className="text-left cursor-pointer"
-            >
-              <BrandMark size="sm" />
-            </button>
-            <span className="hidden md:inline-block border-l border-[#C9E0FF] pl-3 text-xs font-semibold text-[#0E148B] truncate">
-              {activeNavTitle}
-            </span>
-          </div>
-
-          {/* Header Actions */}
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => handleLanguageChange(lang === 'en' ? 'sw' : 'en')}
-              aria-label="Switch language"
-              className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] px-2.5 text-xs font-bold text-[#0E148B] hover:bg-[#DCEBFF] cursor-pointer"
-            >
-              {lang === 'en' ? 'SW' : 'EN'}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setNotifModalTab('inbox');
-                setNotificationsOpen(true);
-              }}
-              aria-label={`${copy.header.notificationsLabel} (${unreadNotifications})`}
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#B6D8FF] bg-white text-[#0E148B] hover:bg-[#EFF6FF] cursor-pointer"
-            >
-              <Bell className="h-4 w-4" aria-hidden="true" />
-              {unreadNotifications > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#19AEFD] px-1 text-[10px] font-bold text-[#07102E] tabular-nums">
-                  {unreadNotifications}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('profile')}
-              aria-label={copy.nav.profile}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#07102E] to-[#0E148B] text-xs font-bold text-white shadow-xs hover:opacity-95 cursor-pointer"
-            >
-              {getInitials(workspace.profile.fullName)}
-            </button>
-          </div>
+        <div className="mx-auto flex h-15 max-w-6xl items-center gap-3 px-4 sm:px-6">
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open navigation menu"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#B6D8FF] bg-[#EFF6FF] text-[#0E148B] transition-colors hover:bg-[#DCEBFF] cursor-pointer"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('home')}
+            className="text-left cursor-pointer"
+          >
+            <BrandMark size="sm" />
+          </button>
         </div>
       </header>
 
